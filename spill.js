@@ -71,8 +71,6 @@ function tid(sek) {
   clearTimeout(klokke); klokke = setTimeout(() => pling([660, 520, 392]), sek * 1000);
   return d;
 }
-const hint = { oppsett: "", koble: "Mellomrom: videre", vent: "", film: "", navn: "Mellomrom: start første runde", valg: "Mellomrom: fasit og poeng", spor: "Mellomrom: neste ledetråd", pek: "Mellomrom: vis stemmene", tall: "Mellomrom: fasit og poeng", emoji: "Mellomrom: fasit · 1–6: gi poeng", finale: "Mellomrom: videre" };
-if (!NETT.paa) Object.assign(hint, { spor: "Mellomrom: neste ledetråd · 1–6: gi poeng", valg: "Mellomrom: fasit · 1–6: gi poeng", pek: "1–6: gi poeng til dem som pekte likt som flertallet", tall: "Mellomrom: fasit · 1–6: gi poeng til den nærmeste" });
 let hjelpTid;
 function hjelp(t) { const h = $("#hjelp"); h.textContent = t || ""; h.style.opacity = 1; clearTimeout(hjelpTid); hjelpTid = setTimeout(() => h.style.opacity = 0, 6000); }
 
@@ -89,7 +87,7 @@ function vis(nyttSteg = true) {
   if (s.t !== "film") { film.pause(); if (!["oppsett", "koble", "vent"].includes(s.t)) sluttbilde(); else { film.style.opacity = 0; dans.style.opacity = 0; } }
   visLogo(["vent", "navn"].includes(s.t), false);
   flate.className = nyttSteg ? "ut" : ""; flate.style.paddingBottom = inne && s.t !== "tavle" && s.t !== "runde" ? "" : "60px";
-  flate.replaceChildren(); if (nyttSteg) hjelp(hint[s.t]);
+  flate.replaceChildren(); hjelp("");
   volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : s.t === "navn" ? .45 : .12);
   VIS[s.t](s, flate); tegnSpillere(); kring();
 }
@@ -139,7 +137,7 @@ const VIS = {
       T.navn.forEach((n, i) => { const maks = Math.max(100, T.p[i]), l = el("label", "", `${n} (maks ${maks})`), x = el("input"); x.type = "number"; x.min = 0; x.max = maks; x.step = 50; x.value = T.innsats[i] ?? 100;
         x.oninput = () => { T.innsats[i] = Math.max(0, Math.min(maks, Math.round(+x.value || 0))); lagre(); }; x.onchange = () => x.value = T.innsats[i]; T.innsats[i] = +x.value; x.dataset.i = i; l.append(x); g.append(l); });
       g.onclick = e => e.stopPropagation(); f.append(g);
-    } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); hjelp("1–6: marker alle som svarte riktig"); } }
+    } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); } }
   },
   tavle(s, f) { f.append(el("h2", "", s.siste ? "Stillingen før Slaget" : "Stillingen")); const t = el("div", "tavle"); rekke().forEach((x, i) => { const d = el("div"); d.style.animationDelay = .15 * (T.navn.length - i) + "s"; d.append(el("b", "", i + 1), el("span", "", x.n), el("b", "", x.p)); d.lastChild.style.width = "auto"; t.append(d); }); f.append(t); },
   vinner(s, f) {
