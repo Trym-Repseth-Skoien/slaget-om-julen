@@ -19,7 +19,7 @@ body{color:#fff6df;font-family:"Georgia Pro",Georgia,serif}
 h1,h2,.gull{font-family:"Imprint MT Shadow","Georgia Pro",Georgia,serif;font-weight:400;color:#ffdf90;text-shadow:0 0 34px #ffb04088}
 h1{font-size:132px;line-height:1.05}h2{font-size:76px;line-height:1.15}
 .lite{font-size:34px;color:#f3d9a8;letter-spacing:.02em;margin-bottom:26px}
-.regel{font-size:42px;line-height:1.4;max-width:1300px;margin-top:34px}
+.regel{text-wrap:balance;font-size:42px;line-height:1.4;max-width:1300px;margin-top:34px}
 .q{font-size:68px;line-height:1.22;max-width:1620px;text-wrap:balance}
 .valg{display:grid;grid-template-columns:1fr 1fr;gap:26px;width:1560px;margin-top:54px}
 .valg div{display:flex;align-items:center;gap:28px;padding:26px 34px;font-size:46px;text-align:left;background:#2a060bd9;border:2px solid #d9a24a88;border-radius:14px;transition:.5s}
