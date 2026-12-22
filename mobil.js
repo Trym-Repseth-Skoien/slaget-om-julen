@@ -44,7 +44,7 @@ function tegn(tving) {
     if (S.fase === 0) { M.append(el("h2", "", "Tema: " + S.tema)); har ? tittel(mitt + " poeng", "Innsatsen er sendt") : (tittel("Hvor mye satser du?", "Maks " + S.maks[i]), felt("tall", "Sats", { min: 0, max: S.maks[i] })); }
     else { M.append(el("h2", "", S.q)); har ? tittel(mitt, "Svaret er sendt") : felt("tekst", "Send svaret"); }
   } else if (S.t === "vinner") tittel(S.p[i] === Math.max(...S.p) ? "Du vant Slaget om julen!" : "Takk for kampen!", S.p[i] + " poeng");
-  else tittel("Du er med, " + S.navn[i] + "!", "Se på TV-en");
+  else { tittel("Du er med, " + S.navn[i] + "!", "Se på TV-en"); if (["oppsett", "koble", "vent"].includes(S.t)) { const b = el("button", "", "Bytt navn"); b.onclick = () => send({ t: "bytt", dev }); M.append(b); } }
 }
 async function start(kode) {
   tittel("Kobler til …"); send = await kobleTil(kode, "m", melding, ok => { document.getElementById("status").hidden = ok; if (ok) send?.({ t: "hei" }); });

@@ -207,6 +207,7 @@ function fraMobil(m) {                                            // alt fra mob
   if (m.fra !== "m") return; if (m.t === "hei") return kring(); if (typeof m.dev !== "string" || m.dev.length > 20) return;
   const s = STEG[T.steg], i = T.dev.indexOf(m.dev);
   if (m.t === "med") { if (i < 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < T.navn.length && !T.dev[m.i]) { T.dev[m.i] = m.dev; pling([659, 988]); lagre(); visListe(); } return kring(); }
+  if (m.t === "bytt") { if (i >= 0 && ["oppsett", "koble", "vent"].includes(s.t)) { T.dev[i] = null; lagre(); visListe(); } return kring(); }
   if (i < 0 || m.k !== sk() || !s.s) return;
   if (m.t === "buzz") { const b = BZ(); if (s.t === "emoji" && T.fase < faser(s) && b.n < 0 && !b.ute.includes(i) && !Object.values(G()).some(Boolean)) { b.n = i; pling([988, 1319], .16); lagre(); tegnSpillere(); } return kring(); }
   if (m.t !== "svar" || T.fase >= faser(s) || (s.t === "emoji" ? m.n !== (forsok()[i] || 0) : SV()[i] !== undefined)) return kring();
