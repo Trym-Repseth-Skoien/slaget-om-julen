@@ -39,7 +39,7 @@ const volum = v => { volMal = v; };
 const spillLyd = fra => { try { lyd.currentTime = fra; lyd.play().catch(() => {}); } catch {} };
 
 /* ---------- poeng ---------- */
-const verdi = s => s.t === "spor" ? Math.max(1, s.s.spor.length - Math.max(0, Math.min(T.fase, s.s.spor.length - 1))) * 100 : s.r.poeng;
+const verdi = s => s.t === "spor" ? Math.max(1, s.s.spor.length - Math.max(0, Math.min(T.fase, s.s.spor.length - 1))) * 100 : s.t === "emoji" && Object.values(G()).some(Boolean) ? 100 : s.r.poeng;
 function gi(i) {
   const s = STEG[T.steg];
   if (!s.r || !s.s || i >= T.navn.length) return;
@@ -57,7 +57,7 @@ function tegnSpillere() {
   visBuzz();
   const f = $("#spillere"); f.replaceChildren();
   T.navn.forEach((n, i) => {
-    const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? (STEG[T.steg].t === "spor" ? "bom" : "svart") : ""); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
+    const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? (["spor", "emoji"].includes(STEG[T.steg].t) ? "bom" : "svart") : ""); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
     b.onclick = e => { e.stopPropagation(); b.blur(); gi(i); }; f.append(b);
   });
 }
@@ -148,7 +148,7 @@ const VIS = {
 function neste() {
   const s = STEG[T.steg]; if (s.t === "oppsett" || BZ().n >= 0) return;
   if (T.fase < faser(s)) {
-    if (s.t === "spor" && T.dev.some(Boolean) && T.dev.every((d, i) => !d || G()[i])) T.fase = faser(s) - 1;      // alle har svart riktig
+    if (["spor", "emoji"].includes(s.t) && T.dev.some(Boolean) && T.dev.every((d, i) => !d || G()[i])) T.fase = faser(s) - 1;      // alle har svart riktig
     T.fase++; if (T.fase === faser(s)) pling([659, 880]); else pling([440]);
     if (s.t === "finale" && T.fase === 2) { T.alle[T.steg] = {}; T.navn.forEach((n, i) => T.p[i] -= T.innsats[i] || 0); }
     if (T.fase === faser(s)) delUt(s);
@@ -192,23 +192,25 @@ function dom(ok) {
   if (ok) { if (!G()[i]) gi(i); T.fase = faser(s); vis(false); } else { b.ute.push(i); pling([220, 165]); lagre(); tegnSpillere(); kring(); }
 }
 function kring() {
-  if (!sendUt) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), buzz: BZ().n, ute: BZ().ute, ferdig: !!f, lost: Object.values(G()).some(Boolean) };
-  if (["valg", "pek", "tall", "spor"].includes(s.t)) ut.q = s.s.q; if (s.t === "spor") ut.siste = T.fase === faser(s) - 1; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
+  if (!sendUt) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), buzz: BZ().n, ute: BZ().ute, fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f, lost: Object.values(G()).some(Boolean) };
+  if (["valg", "pek", "tall", "spor", "emoji"].includes(s.t)) ut.q = s.s.q; if (s.t === "spor") ut.siste = T.fase === faser(s) - 1; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
   if (s.t === "finale") { ut.tema = s.s.tema; ut.maks = T.p.map(x => Math.max(100, x)); if (T.fase) ut.q = s.s.q; }
   sendUt(ut);
 }
+const forsok = () => BZ().f ??= {};                               // antall forsøk per spiller i emojirunden
 function fraMobil(m) {                                            // alt fra mobilene kontrolleres før det brukes
   if (m.fra !== "m") return; if (m.t === "hei") return kring(); if (typeof m.dev !== "string" || m.dev.length > 20) return;
   const s = STEG[T.steg], i = T.dev.indexOf(m.dev);
   if (m.t === "med") { if (i < 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < T.navn.length && !T.dev[m.i]) { T.dev[m.i] = m.dev; pling([659, 988]); lagre(); visListe(); } return kring(); }
   if (i < 0 || m.k !== sk() || !s.s) return;
   if (m.t === "buzz") { const b = BZ(); if (s.t === "emoji" && T.fase < faser(s) && b.n < 0 && !b.ute.includes(i) && !Object.values(G()).some(Boolean)) { b.n = i; pling([988, 1319], .16); lagre(); tegnSpillere(); } return kring(); }
-  if (m.t !== "svar" || T.fase >= faser(s) || SV()[i] !== undefined) return kring();
+  if (m.t !== "svar" || T.fase >= faser(s) || (s.t === "emoji" ? m.n !== (forsok()[i] || 0) : SV()[i] !== undefined)) return kring();
   let v = m.v; const nr = Number.isFinite(v), hel = n => Number.isInteger(v) && v >= 0 && v < n;
-  if (s.t === "valg" ? !hel(s.s.v.length) : s.t === "pek" ? !hel(T.navn.length) : s.t === "tall" ? !nr : !["finale", "spor"].includes(s.t)) return;
-  if (s.t === "spor") {
+  if (s.t === "valg" ? !hel(s.s.v.length) : s.t === "pek" ? !hel(T.navn.length) : s.t === "tall" ? !nr : !["finale", "spor", "emoji"].includes(s.t)) return;
+  if (["spor", "emoji"].includes(s.t)) {
     if (typeof v !== "string" || G()[i]) return kring();
-    SV()[i] = v = v.slice(0, 40); if (riktig(v, s.s.godta)) return gi(i);
+    SV()[i] = v = v.slice(0, 40); if (s.t === "emoji") forsok()[i] = (forsok()[i] || 0) + 1;
+    if (riktig(v, s.s.godta)) return gi(i);
     pling([220, 185], .06); lagre(); tegnSpillere(); return kring();
   }
   if (s.t === "finale") { if (T.fase === 0) { if (!nr) return; v = T.innsats[i] = Math.max(0, Math.min(Math.max(100, T.p[i]), Math.round(v))); const x = $(`input[data-i="${i}"]`); if (x) x.value = v; } else { if (typeof v !== "string") return; v = v.slice(0, 40); } }

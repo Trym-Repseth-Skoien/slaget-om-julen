@@ -5,10 +5,11 @@ const dev = les("slaget-dev") || lagKode(); skriv("slaget-dev", dev);
 let kladd = "", skriver = -1, send, S = null, sett = "", vent = null, sistHort = 0;           // vent: svar som TV-en ikke har bekreftet ennå
 const meg = () => S ? S.dev.indexOf(dev) : -1;
 const nokkel = s => s.steg + ":" + (s.t === "finale" || s.t === "spor" ? s.fase : 0);
-function svar(v) { vent = { t: "svar", dev, k: nokkel(S), v }; send(vent); tegn(true); }
+function svar(v) { vent = { t: "svar", dev, k: nokkel(S), v, n: S.fors[meg()] }; send(vent); tegn(true); }
 function melding(m) {
   if (m.fra !== "tv" || (S && m.tid < S.tid && S.tid - m.tid < 6e4)) return;
-  S = m; sistHort = Date.now(); if (vent && (vent.k !== nokkel(S) || S.har.includes(meg()))) { kladd = S.t === "spor" && !S.har.includes(meg()) && !S.gitt[meg()] ? vent.v : ""; vent = null; } tegn();
+  S = m; sistHort = Date.now(); if (vent && S.t === "emoji" && vent.k === nokkel(S)) { if (S.fors[meg()] > vent.n) vent = null; }
+  else if (vent && (vent.k !== nokkel(S) || S.har.includes(meg()))) { kladd = S.t === "spor" && !S.har.includes(meg()) && !S.gitt[meg()] ? vent.v : ""; vent = null; } tegn();
 }
 const tittel = (h, p) => { M.append(el("h1", "", h)); if (p) M.append(el("h2", "", p)); };
 function felt(type, knapp, attr) {
@@ -16,7 +17,7 @@ function felt(type, knapp, attr) {
   b.style.marginTop = "14px"; f.append(i, b); f.onsubmit = e => { e.preventDefault(); const v = i.value.trim(); if (v) svar(type === "tall" ? Number(v) : v); }; M.append(f);
 }
 function tegn(tving) {
-  if (!S) return; const i = meg(), a = i < 0 ? "" : JSON.stringify([S.gitt[i], S.har.includes(i), S.ute.includes(i)]);
+  if (!S) return; const i = meg(), a = i < 0 ? "" : JSON.stringify([S.gitt[i], S.har.includes(i), S.fors[i]]);
   document.getElementById("hvem").textContent = i < 0 ? "" : S.navn[i]; document.getElementById("poeng").textContent = i < 0 ? "" : S.p[i] + " poeng";
   const n = [S.steg, S.fase, i, a, S.buzz, i < 0 ? S.dev.join() : "", !!vent].join("|"); if (n === sett && !tving) return; sett = n;
   if (!tving && skriver === S.steg && S.t === "spor" && !S.ferdig && !vent && i >= 0 && !S.gitt[i] && !S.har.includes(i) && M.querySelector("input")) return;      // ny ledetråd: la den som skriver få skrive ferdig
@@ -36,9 +37,8 @@ function tegn(tving) {
     if (vent) return tittel("Sjekker …"); if (S.har.includes(i)) return tittel("Feil svar", S.siste ? "Det var siste ledetråd" : "Du kan prøve igjen på neste ledetråd");
     M.append(el("h2", "", S.q)); felt("tekst", "Send svaret", { value: kladd }); kladd = ""; skriver = S.steg;
   } else if (S.t === "emoji") {
-    if (S.ferdig || S.lost) return fikk ? ferdig() : tittel("Se på TV-en");
-    if (S.buzz === i) tittel("Du svarer!", "Si svaret høyt"); else if (S.ute.includes(i)) tittel("Feil svar", "Du er med igjen på neste oppgave"); else if (S.buzz >= 0) tittel(S.navn[S.buzz] + " svarer", "Vent litt …");
-    else { const b = el("button", "stor", "Jeg vet det!"); b.onclick = () => { b.disabled = true; navigator.vibrate?.(60); send({ t: "buzz", dev, k: nokkel(S), fase: S.fase }); setTimeout(() => b.disabled = false, 1500); }; M.append(b); }
+    if (fikk) return tittel("Riktig!", "+" + fikk + " poeng"); if (S.ferdig) return tittel("Se på TV-en"); if (vent) return tittel("Sjekker …");
+    M.append(el("div", "emoji", S.q)); if (S.fors[i]) tittel("Feil svar", "Prøv igjen!"); felt("tekst", "Send svaret"); if (S.fors[i]) M.querySelector("input").focus();
   } else if (S.t === "finale") {
     if (S.fase === 2) return ferdig();
     if (S.fase === 0) { M.append(el("h2", "", "Tema: " + S.tema)); har ? tittel(mitt + " poeng", "Innsatsen er sendt") : (tittel("Hvor mye satser du?", "Maks " + S.maks[i]), felt("tall", "Sats", { min: 0, max: S.maks[i] })); }
