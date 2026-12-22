@@ -11,12 +11,12 @@ const MIME = { js: "text/javascript", mp4: "video/mp4", mp3: "audio/mpeg", png: 
 async function apne(pass) {
   const adr = {};
   if (PAKKET) {
-    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin?v=a7fa6354"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
+    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin?v=a7c9558b"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
     const dekrypter = await las(null, pass), ta = async f => { adr[f] = URL.createObjectURL(new Blob([await dekrypter(await hent(f))], { type: MIME[f.split(".").pop()] })); };
     await ta("sporsmal.js"); await Promise.all([...new Set(FILER)].map(f => adr[f] || ta(f).catch(e => { if (!/mangler/.test(e.message)) throw e; })));
   } else FILER.forEach(f => adr[f] = f);
   document.querySelectorAll("[data-fil]").forEach(x => { if (adr[x.dataset.fil]) x.src = adr[x.dataset.fil]; });
-  await kode(adr["sporsmal.js"]); await kode("spill.js?v=a7fa6354");
+  await kode(adr["sporsmal.js"]); await kode("spill.js?v=a7c9558b");
 }
 {
   const f = document.getElementById("las"), i = f.querySelector("input"), p = f.querySelector("p"), husk = "slaget-pass";

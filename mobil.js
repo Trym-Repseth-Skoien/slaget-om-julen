@@ -8,6 +8,7 @@ const nokkel = s => s.steg + ":" + (s.t === "finale" || s.t === "spor" ? s.fase 
 function svar(v) { vent = { t: "svar", dev, k: nokkel(S), v, n: S.fors[meg()] }; send(vent); tegn(true); }
 function melding(m) {
   if (m.fra !== "tv" || (S && m.tid < S.tid && S.tid - m.tid < 6e4)) return;
+  if (!S && m.dev.includes(dev) && ["oppsett", "koble", "vent"].includes(m.t)) { S = m; send({ t: "bytt", dev }); return; }      // mobilsiden er lastet på nytt før start: velg navn igjen
   S = m; sistHort = Date.now(); if (vent && S.t === "emoji" && vent.k === nokkel(S)) { if (S.fors[meg()] > vent.n) vent = null; }
   else if (vent && (vent.k !== nokkel(S) || S.har.includes(meg()))) { kladd = S.t === "spor" && !S.har.includes(meg()) && !S.gitt[meg()] ? vent.v : ""; vent = null; } tegn();
 }

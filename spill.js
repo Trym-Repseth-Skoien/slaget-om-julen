@@ -266,6 +266,7 @@ function bilde(na) {
 function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); scene.style.transform = `scale(${k}) translate(-50%,-50%)`; }
 addEventListener("resize", tilpass); tilpass();
 lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = STEG.findIndex(x => x.t === "vent");
-if (T.steg > 0) { const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.dev }; if (STEG[g.steg] && !["koble", "vent", "vinner"].includes(STEG[g.steg].t)) lagret = g; }
+{ const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.navn.map(() => null) };      // siden er lastet på nytt: alt starter forfra, også mobilene
+  if (STEG[g.steg] && !["oppsett", "koble", "vent", "vinner"].includes(STEG[g.steg].t)) lagret = g; }
 vis(); requestAnimationFrame(bilde);
 if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene. Prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });
