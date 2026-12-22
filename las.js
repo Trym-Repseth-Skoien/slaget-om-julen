@@ -20,6 +20,6 @@ async function apne(pass) {
 }
 {
   const f = document.getElementById("las"), i = f.querySelector("input"), p = f.querySelector("p"), husk = "slaget-pass";
-  const prov = async x => { p.textContent = "Laster film og musikk …"; try { await apne(x); try { localStorage.setItem(husk, x); } catch {} f.hidden = true; } catch (e) { f.hidden = false; p.textContent = e.name === "OperationError" ? "Feil passord" : "Fikk ikke lastet alt. Prøv igjen."; } };
+  const prov = async x => { p.textContent = "Laster film og musikk …"; try { await apne(x); try { localStorage.setItem(husk, x); } catch {} f.hidden = true; } catch (e) { f.hidden = false; p.textContent = e.name === "OperationError" ? "Feil passord" : "Kunne ikke laste alt. Prøv igjen."; } };
   if (!PAKKET) apne(); else { f.hidden = false; f.onsubmit = e => { e.preventDefault(); prov(i.value.trim().toLowerCase()); }; let g; try { g = localStorage.getItem(husk); } catch {} if (g) prov(g); }
 }

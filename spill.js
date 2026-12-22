@@ -214,7 +214,7 @@ addEventListener("keydown", e => {
   else if (/^[1-9]$/.test(e.key)) gi(+e.key - 1);
   else if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   else if (e.key === "h") hjelp("Mellomrom: videre · ←: tilbake · 1–6: poeng av/på · F: fullskjerm · Shift+N: nytt spill");
-  else if (e.key === "N" && e.shiftKey && confirm("Starte nytt spill og nullstille poengene?")) { T = { ...NY(), navn: T.navn, p: T.navn.map(() => 0), dev: T.dev }; fest = false; flate.style.justifyContent = ""; lyd.pause(); vis(); }
+  else if (e.key === "N" && e.shiftKey && confirm("Vil du starte et nytt spill og nullstille poengene?")) { T = { ...NY(), navn: T.navn, p: T.navn.map(() => 0), dev: T.dev }; fest = false; flate.style.justifyContent = ""; lyd.pause(); vis(); }
 });
 flate.addEventListener("click", () => neste());
 
@@ -249,4 +249,4 @@ function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); 
 addEventListener("resize", tilpass); tilpass();
 lyd.volume = 1; if (STEG[T.steg].t === "film") T.steg = STEG.findIndex(x => x.t === "vent");
 vis(); requestAnimationFrame(bilde);
-if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene, prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });
+if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene. Prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });
