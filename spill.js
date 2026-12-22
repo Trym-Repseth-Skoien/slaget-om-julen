@@ -7,11 +7,12 @@ const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.clas
 const NY = () => ({ navn: [...SPILLERE], p: SPILLERE.map(() => 0), steg: 0, fase: 0, alle: {}, svar: {}, delt: {}, buzz: {}, dev: SPILLERE.map(() => null), innsats: {} });
 let T = NY();
 try { const g = JSON.parse(localStorage.getItem("slaget")); if (g && g.alle && g.dev && g.navn && g.p.length === g.navn.length) T = g; } catch {}
-const G = () => T.alle[T.steg] ??= {}, BZ = () => T.buzz[T.steg] ??= { n: -1, ute: [] };      // poeng gitt og buzzer på dette steget
+const G = () => T.alle[T.steg] ??= {}, BZ = () => T.buzz[T.steg] ??= {};      // poeng gitt og antall forsøk på dette steget
 const sk = () => T.steg + ":" + (["finale", "spor"].includes(STEG[T.steg].t) ? T.fase : 0), SV = k => T.svar[k ?? sk()] ??= {};
 const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(T)); } catch {} };
 
 /* ---------- alle steg i rekkefølge ---------- */
+let mobil = NETT.paa;                                            // M-tasten bytter til muntlige svar hvis nettet svikter
 const STEG = [{ t: "oppsett" }, ...(NETT.paa ? [{ t: "koble" }] : []), { t: "vent" }, { t: "film" }, { t: "navn" }];
 RUNDER.forEach((r, i) => {
   STEG.push({ t: "runde", r, nr: i + 1 });
@@ -19,7 +20,7 @@ RUNDER.forEach((r, i) => {
   if (r.type !== "finale") STEG.push({ t: "tavle", siste: i === RUNDER.length - 2 });
 });
 STEG.push({ t: "vinner" });
-const faser = s => ({ valg: 1, spor: s.s && s.s.spor ? s.s.spor.length : 0, pek: NETT.paa ? 1 : 0, tall: 1, emoji: 1, finale: 2 }[s.t] || 0);
+const faser = s => ({ valg: 1, spor: s.s && s.s.spor ? s.s.spor.length : 0, pek: mobil ? 1 : 0, tall: 1, emoji: 1, finale: 2 }[s.t] || 0);
 
 function nyttSpill() { T = { ...NY(), navn: T.navn, p: T.navn.map(() => 0), dev: T.dev }; fest = false; flate.style.justifyContent = ""; lyd.pause(); vis(); }
 
@@ -45,7 +46,6 @@ const verdi = s => s.t === "spor" ? Math.max(1, s.s.spor.length - Math.max(0, Ma
 function gi(i) {
   const s = STEG[T.steg];
   if (!s.r || !s.s || i >= T.navn.length) return;
-  if (BZ().n >= 0) BZ().n = -1;
   if (s.t === "finale") {
     if (T.fase < 2) return;
     const inn = T.innsats[i] || 0;
@@ -56,10 +56,9 @@ function gi(i) {
   lagre(); tegnSpillere(); kring();
 }
 function tegnSpillere() {
-  visBuzz();
   const f = $("#spillere"); f.replaceChildren();
   T.navn.forEach((n, i) => {
-    const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? (["spor", "emoji"].includes(STEG[T.steg].t) ? "bom" : "svart") : ""); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
+    const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? (["spor", "emoji"].includes(STEG[T.steg].t) ? "bom" : "svart") : ""); if (mobil && borte(i)) b.classList.add("borte"); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
     b.onclick = e => { e.stopPropagation(); b.blur(); gi(i); }; f.append(b);
   });
 }
@@ -73,11 +72,12 @@ function tid(sek) {
   clearTimeout(klokke); klokke = setTimeout(() => pling([660, 520, 392]), sek * 1000);
   return d;
 }
-let hjelpTid;
-function hjelp(t) { const h = $("#hjelp"); h.textContent = t || ""; h.style.opacity = 1; clearTimeout(hjelpTid); hjelpTid = setTimeout(() => h.style.opacity = 0, 6000); }
+let hjelpTid, nettfeil = "";
+function hjelp(t) { const h = $("#hjelp"); h.textContent = t || nettfeil; h.style.opacity = 1; clearTimeout(hjelpTid); if (t) hjelpTid = setTimeout(() => hjelp(""), 7000); }
 
+let dansTid;
 function sluttbilde() {                                          // siste filmbilde går over i nissen som danser videre
-  film.pause();
+  film.pause(); if (film.currentTime < SLUTT - 1) film.style.opacity = 0;
   if (dans.readyState >= 2) { dans.play().catch(() => {}); dans.style.opacity = 1; }
 }
 function visLogo(paa, brat) { logo.classList.toggle("myk", !brat); logo.style.opacity = paa ? 1 : 0; }
@@ -91,6 +91,7 @@ function vis(nyttSteg = true) {
   flate.className = nyttSteg ? "ut" : ""; flate.style.paddingBottom = inne && s.t !== "tavle" && s.t !== "runde" ? "" : "60px";
   flate.replaceChildren(); hjelp("");
   volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : s.t === "navn" ? .45 : .12);
+  clearTimeout(dansTid); if (inne) dansTid = setTimeout(() => dans.pause(), 2600);      // bak spørsmålene trengs ikke videoen
   VIS[s.t](s, flate); tegnSpillere(); kring();
 }
 const hode = (s, f) => f.append(el("div", "lite", `${s.r.navn}  ·  ${s.nr} av ${s.r.sporsmal.length}`));
@@ -112,11 +113,11 @@ const VIS = {
   },
   vent() {},
   film() {
-    film.style.opacity = 1; dans.style.opacity = 0; film.currentTime = 0; visLogo(false, true);
+    film.style.opacity = 1; dans.style.opacity = 0; film.currentTime = 0; filmSist = -1; filmTid = performance.now(); visLogo(false, true);
     film.play().then(() => spillLyd(LYDSTART)).catch(() => { spillLyd(41.4); neste(); });
   },
   navn(s, f) { if (lyd.paused) spillLyd(41.4); const d = el("div", "navn"); T.navn.forEach((n, i) => { const x = el("span", "", n); x.style.animationDelay = .5 + i * .74 + "s"; d.append(x); }); f.append(d); },
-  runde(s, f) { pling([523, 659, 784, 1047]); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", NETT.paa ? s.r.regel : s.r.muntlig)); },
+  runde(s, f) { pling([523, 659, 784, 1047]); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", mobil ? s.r.regel : s.r.muntlig)); },
   valg(s, f) {
     hode(s, f); f.append(el("div", "q", s.s.q)); const v = el("div", "valg");
     s.s.v.forEach((t, i) => { const d = el("div", T.fase ? (i === s.s.r ? "riktig" : "feil") : ""); d.append(el("b", "", i + 1), el("span", "", t)); v.append(d); });
@@ -128,7 +129,7 @@ const VIS = {
     if (ferdig) svar(f, s.s.f); else f.append(u);
   },
   pek(s, f) {
-    hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(el("p", "regel", NETT.paa ? "Stem på mobilen" : "Tre … to … én … pek!"));
+    hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(el("p", "regel", mobil ? "Stem på mobilen" : "Tre … to … én … pek!"));
     const a = stemmer(), m = Math.max(1, ...a), t = el("div", "tavle"); T.navn.map((n, i) => ({ n, a: a[i] })).filter(x => x.a).sort((x, y) => y.a - x.a).forEach(x => { const d = el("div"); if (x.a < m) d.style.background = "#2a060bd9"; d.append(el("span", "", x.n), el("b", "", x.a)); d.style.fontSize = "42px"; t.append(d); }); f.append(t);
   },
   tall(s, f) { hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(tid(30)); svar(f, s.s.f, s.s.n); visSvar(f, i => Math.abs(SV()[i] - s.s.a)); },
@@ -137,7 +138,7 @@ const VIS = {
     f.append(el("div", "lite", "Tema: " + s.s.tema));
     if (T.fase === 0) {
       f.append(el("h2", "", "Hvor mye tør du å satse?")); const g = el("div", "felt");
-      T.navn.forEach((n, i) => { const maks = Math.max(100, T.p[i]), l = el("label", "", `${n} (maks ${maks})`), x = el("input"); x.type = "number"; x.min = 0; x.max = maks; x.step = 50; x.value = T.innsats[i] ?? 100;
+      T.navn.forEach((n, i) => { const maks = Math.max(100, T.p[i]), l = el("label", "", `${n} (maks ${maks})`), x = el("input"); x.type = "number"; x.min = 0; x.max = maks; x.step = 50; x.value = T.innsats[i] ?? 0;
         x.oninput = () => { T.innsats[i] = Math.max(0, Math.min(maks, Math.round(+x.value || 0))); lagre(); }; x.onchange = () => x.value = T.innsats[i]; T.innsats[i] = +x.value; x.dataset.i = i; l.append(x); g.append(l); });
       g.onclick = e => e.stopPropagation(); f.append(g);
     } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); } }
@@ -150,7 +151,7 @@ const VIS = {
   }
 };
 function neste() {
-  const s = STEG[T.steg]; if (s.t === "oppsett" || BZ().n >= 0) return;
+  const s = STEG[T.steg]; if (s.t === "oppsett") return;
   if (T.fase < faser(s)) {
     if (["spor", "emoji"].includes(s.t) && T.dev.some(Boolean) && T.dev.every((d, i) => !d || G()[i])) T.fase = faser(s) - 1;      // alle har svart riktig
     T.fase++; if (T.fase === faser(s)) pling([659, 880]); else pling([440]);
@@ -161,7 +162,7 @@ function neste() {
   if (T.steg < STEG.length - 1) { T.steg++; T.fase = 0; vis(); }
 }
 function forrige() {
-  if (T.steg <= 1 || BZ().n >= 0) return;
+  if (T.steg <= 1) return;
   const s = STEG[T.steg];
   if (s.t === "finale" && T.fase === 2) T.navn.forEach((n, i) => T.p[i] += G()[i] ? -(T.innsats[i] || 0) : (T.innsats[i] || 0));
   if (T.fase > 0) { T.fase--; if (s.t === "finale" && T.fase === 1) { T.alle[T.steg] = {}; delete T.delt[T.steg]; } return vis(false); }
@@ -172,6 +173,7 @@ function forrige() {
 let ROM; try { ROM = localStorage.getItem("slaget-rom"); } catch {} ROM ||= lagKode(); try { localStorage.setItem("slaget-rom", ROM); } catch {}
 const MOBIL = NETT.mobil || new URL("mobil.html", location.href).href.split("#")[0];
 let sendUt;
+const sett = {}, borte = i => !!T.dev[i] && Date.now() - (sett[T.dev[i]] || 0) > 15000;      // mobiler som ikke har gitt livstegn på 15 sekunder
 const stemmer = () => { const a = T.navn.map(() => 0); Object.values(SV()).forEach(x => a[x]++); return a; };
 const rens = t => String(t).toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 function lik(a, b) {                                              // antall tegn som skiller to ord
@@ -185,30 +187,26 @@ function delUt(s) {                                               // gir poeng a
   if (s.t === "valg") vant = e.filter(x => x[1] === s.s.r);
   if (s.t === "pek" && e.length) { const a = stemmer(), m = Math.max(...a); vant = e.filter(x => a[x[1]] === m); }
   if (s.t === "tall" && e.length) { const m = Math.min(...e.map(x => Math.abs(x[1] - s.s.a))); vant = e.filter(x => Math.abs(x[1] - s.s.a) === m); }
-  if (s.t === "finale") vant = e.filter(x => rens(x[1]).includes(s.s.nokkelord));
+  if (s.t === "finale") vant = e.filter(x => riktig(x[1], s.s.godta));
   T.delt[T.steg] = 1; vant.forEach(x => { if (!G()[x[0]]) gi(+x[0]); });
 }
 function visSvar(f, orden, k) { const v = SV(k), d = el("p", "regel svarene"); Object.keys(v).map(Number).sort((a, b) => orden(a) - orden(b)).forEach(i => d.append(el("span", G()[i] ? "vant" : "", T.navn[i] + ": " + v[i]))); f.append(d); }
-function visListe() { const l = $("#liste"); if (l) l.replaceChildren(...T.navn.map((n, i) => { const d = el("div", T.dev[i] ? "med" : "", (T.dev[i] ? "✓ " : "") + n); d.title = "Klikk for å frigjøre navnet"; d.onclick = e => { e.stopPropagation(); T.dev[i] = null; lagre(); visListe(); kring(); }; return d; })); }
-function visBuzz() { const b = BZ().n, d = $("#buzz"); d.classList.toggle("paa", b >= 0); if (b >= 0) d.replaceChildren(el("div", "gull", T.navn[b] + " svarer!"), el("p", "", "J: riktig · N: feil")); }
-function dom(ok) {
-  const b = BZ(), i = b.n, s = STEG[T.steg]; b.n = -1;
-  if (ok) { if (!G()[i]) gi(i); T.fase = faser(s); vis(false); } else { b.ute.push(i); pling([220, 165]); lagre(); tegnSpillere(); kring(); }
-}
+function visListe() { const l = $("#liste"); if (l) l.replaceChildren(...T.navn.map((n, i) => { const d = el("div", T.dev[i] ? "med" : "", (T.dev[i] ? "✓ " : "") + n + (borte(i) ? " …" : "")); d.title = "Klikk for å frigjøre navnet"; d.onclick = e => { e.stopPropagation(); T.dev[i] = null; lagre(); visListe(); kring(); }; return d; })); }
 function kring() {
-  if (!sendUt) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), buzz: BZ().n, ute: BZ().ute, fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f, lost: Object.values(G()).some(Boolean) };
+  if (!sendUt || passiv) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), borte: T.navn.map((n, i) => borte(i)), fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f };
+  if (s.t === "runde") { ut.runde = s.r.navn; ut.regel = mobil ? s.r.regel : s.r.muntlig; }
   if (["valg", "pek", "tall", "spor", "emoji"].includes(s.t)) ut.q = s.s.q; if (s.t === "spor") ut.siste = T.fase === faser(s) - 1; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
   if (s.t === "finale") { ut.tema = s.s.tema; ut.maks = T.p.map(x => Math.max(100, x)); if (T.fase) ut.q = s.s.q; }
   sendUt(ut);
 }
 const forsok = () => BZ().f ??= {};                               // antall forsøk per spiller i emojirunden
 function fraMobil(m) {                                            // alt fra mobilene kontrolleres før det brukes
-  if (m.fra !== "m") return; if (m.t === "hei") return kring(); if (typeof m.dev !== "string" || m.dev.length > 20) return;
+  if (m.fra !== "m" || passiv) return; if (m.t === "hei") return kring(); if (typeof m.dev !== "string" || m.dev.length > 20) return;
+  sett[m.dev] = Date.now(); if (m.t === "her") return;
   const s = STEG[T.steg], i = T.dev.indexOf(m.dev);
-  if (m.t === "med") { if (i < 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < T.navn.length && !T.dev[m.i]) { T.dev[m.i] = m.dev; pling([659, 988]); lagre(); visListe(); } return kring(); }
+  if (m.t === "med") { if (i < 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < T.navn.length && (!T.dev[m.i] || borte(m.i))) { T.dev[m.i] = m.dev; pling([659, 988]); lagre(); visListe(); tegnSpillere(); } return kring(); }
   if (m.t === "bytt") { if (i >= 0 && ["oppsett", "koble", "vent"].includes(s.t)) { T.dev[i] = null; lagre(); visListe(); } return kring(); }
   if (i < 0 || m.k !== sk() || !s.s) return;
-  if (m.t === "buzz") { const b = BZ(); if (s.t === "emoji" && T.fase < faser(s) && b.n < 0 && !b.ute.includes(i) && !Object.values(G()).some(Boolean)) { b.n = i; pling([988, 1319], .16); lagre(); tegnSpillere(); } return kring(); }
   if (m.t !== "svar" || T.fase >= faser(s) || (s.t === "emoji" ? m.n !== (forsok()[i] || 0) : SV()[i] !== undefined)) return kring();
   let v = m.v; const nr = Number.isFinite(v), hel = n => Number.isInteger(v) && v >= 0 && v < n;
   if (s.t === "valg" ? !hel(s.s.v.length) : s.t === "pek" ? !hel(T.navn.length) : s.t === "tall" ? !nr : !["finale", "spor", "emoji"].includes(s.t)) return;
@@ -223,31 +221,38 @@ function fraMobil(m) {                                            // alt fra mob
 }
 
 /* ---------- styring ---------- */
+let sistTrykk = 0;
+function videre() { const n = Date.now(); if (n - sistTrykk < 450) return; sistTrykk = n; neste(); }      // dobbelttrykk hopper ikke over noe
 addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target.tagName === "BUTTON" && [" ", "Enter"].includes(e.key)) return;
   if (e.target.tagName === "INPUT") { if (e.key === "Enter") { e.target.blur(); if (STEG[T.steg].t === "oppsett") $(".knapp").click(); } return; }
-  if ([" ", "ArrowRight", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); if (!e.repeat) neste(); }
+  if ([" ", "ArrowRight", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); if (!e.repeat) videre(); }
   else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); forrige(); }
-  else if (BZ().n >= 0 && ["j", "n"].includes(e.key)) dom(e.key === "j");
   else if (/^[1-9]$/.test(e.key)) gi(+e.key - 1);
   else if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-  else if (e.key === "h") hjelp("Mellomrom: videre · ←: tilbake · 1–6: poeng av/på · F: fullskjerm · Shift+N: nytt spill");
+  else if (e.key === "q") visQR();
+  else if (e.key === "m") { mobil = !mobil; vis(false); hjelp(mobil ? "Svar på mobilen" : "Muntlige svar. Gi poeng med tastene 1–6."); }
+  else if (e.key === "h") hjelp("Mellomrom: videre · ←: tilbake · 1–6: poeng av/på · Q: QR-kode · M: med eller uten mobil · F: fullskjerm · Shift+N: nytt spill");
   else if (e.key === "N" && e.shiftKey && confirm("Vil du starte et nytt spill og nullstille poengene?")) nyttSpill();
 });
-flate.addEventListener("click", () => neste());
+flate.addEventListener("click", () => videre());
 
 /* ---------- snø, misteltein og overgang fra filmen ---------- */
 const kan = $("#sno"), c = kan.getContext("2d"), fnugg = Array.from({ length: 150 }, () => ({ x: Math.random() * 1920, y: Math.random() * 1080, r: 1 + Math.random() * 3.2, v: 28 + Math.random() * 60, s: Math.random() * 9 }));
 const granLys = girlander($("#gran").getContext("2d"), 1920, { buer: 4, topp: 6, heng: 92, tykk: 58 });
-let pyntet = 0, fest = false, konf = [], sist = performance.now();
+let filmSist = -1, filmTid = 0, pyntet = 0, fest = false, konf = [], sist = performance.now();
 const kvister = [...document.querySelectorAll(".mt")];
 function slag(t) { let a = 0, b = TAKT.length - 1; if (t >= TAKT[b]) return b + (t - TAKT[b]) / .375; if (t <= TAKT[0]) return (t - TAKT[0]) / .375; while (b - a > 1) { const m = a + b >> 1; TAKT[m] <= t ? a = m : b = m; } return a + (t - TAKT[a]) / (TAKT[b] - TAKT[a]); }
 function bilde(na) {
+  requestAnimationFrame(bilde);
   const dt = Math.min(.05, (na - sist) / 1000); sist = na;
   const s = STEG[T.steg].t, t = lyd.paused ? na / 1000 : lyd.currentTime, b = slag(t);
   if (logo.style.opacity > 0 || s === "film") kvister.forEach((k, i) => { const v = (i === 1 ? .24 : .20) * Math.cos(Math.PI * b); k.style.transform = `rotate(${v}rad)${i === 1 ? " scaleX(-1)" : ""}`; });
   if (Math.abs(lyd.volume - volMal) > .005) lyd.volume = Math.max(0, Math.min(1, lyd.volume + Math.sign(volMal - lyd.volume) * Math.min(dt * .45, Math.abs(volMal - lyd.volume))));
   if (s === "film") {
     const f = film.currentTime; if (!lyd.paused) { const av = f + LYDSTART - lyd.currentTime; film.playbackRate = Math.abs(av) < .02 ? 1 : Math.max(.9, Math.min(1.1, 1 - av)); }
+    if (f !== filmSist) { filmSist = f; filmTid = na; } else if (na - filmTid > 6000) { filmTid = na; return neste(); }      // står filmen stille, går vi videre
     logo.style.opacity = Math.max(0, Math.min(1, (f - TITTEL) / 1.1));
     if (f >= Math.min(SLUTT, (film.duration || 99) - .06)) { visLogo(true, true); neste(); }
   }
@@ -260,11 +265,23 @@ function bilde(na) {
     if (fest) for (const q of konf) { q.y += q.v * dt; q.a += 4 * dt; if (q.y > 1100) { q.y = -20; q.x = Math.random() * 1920; } c.globalAlpha = .95; c.fillStyle = q.k; c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.scale(1, Math.cos(q.a * 1.7)); c.fillRect(-9, -6, 18, 12); c.restore(); } else konf = [];
     c.globalAlpha = 1;
   }
-  requestAnimationFrame(bilde);
 }
 function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); scene.style.transform = `scale(${k}) translate(-50%,-50%)`; }
 addEventListener("resize", tilpass); tilpass();
 lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = STEG.findIndex(x => x.t === "vent");
 { const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.navn.map(() => null) }; }      // siden er lastet på nytt: alt starter forfra, også mobilene
+/* bare én TV-fane om gangen, advarsel før siden lukkes midt i spillet, og skjermen holdes våken */
+let passiv = false;
+function varsel(t) { const d = $("#buzz"); d.replaceChildren(el("p", "", t)); d.classList.add("paa"); }
+try { const k = new BroadcastChannel("slaget-tv"), id = lagKode(); k.onmessage = e => { if (e.data !== id && !passiv) { passiv = true; film.pause(); dans.pause(); lyd.pause(); varsel("Quizen er åpnet i en annen fane. Lukk denne."); } }; k.postMessage(id); } catch {}
+addEventListener("beforeunload", e => { if (!passiv && (STEG[T.steg].r || STEG[T.steg].t === "tavle")) e.preventDefault(); });
+film.onended = () => { if (STEG[T.steg].t === "film") { visLogo(true, true); neste(); } };
+const vaaken = () => { if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").catch(() => {}); };
+document.addEventListener("visibilitychange", vaaken); vaaken();
+function visQR() { let d = $("#qr"); if (d) return d.remove(); d = el("div"); d.id = "qr"; d.append(tegnQR(MOBIL + "#" + ROM, 14)); d.onclick = () => d.remove(); scene.append(d); }
+
 vis(); requestAnimationFrame(bilde);
-if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene. Prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });
+if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { nettfeil = ok ? "" : "Ingen kontakt med mobilene. Prøver igjen …"; hjelp(""); if (ok) kring(); }).then(x => {
+  sendUt = x; kring(); let for_ = "";
+  setInterval(() => { if (passiv) return; kring(); const b = T.navn.map((n, i) => borte(i)).join(); if (b !== for_) { for_ = b; tegnSpillere(); visListe(); } }, 4000);
+});

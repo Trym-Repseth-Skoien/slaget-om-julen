@@ -82,3 +82,7 @@ h1,h2,.gull{padding:.05em .1em .16em}
 #las{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(ellipse,#8d1420,#22030a);z-index:5}#las[hidden]{display:none}#las input{text-align:center}#las p{font-size:26px;min-height:34px}
 #spillere .bom{background:linear-gradient(180deg,#5b5050,#2c2424) padding-box,linear-gradient(#8887,#8887) border-box}#spillere .bom span::before{content:"✗ "}
 .igjen{position:absolute;bottom:70px}
+#spillere .svart{background:linear-gradient(180deg,#8a6420,#5a3d0c) padding-box,var(--gull) border-box}
+#spillere .borte{opacity:.5}
+#buzz p{font-size:46px;opacity:1}#buzz.paa{pointer-events:auto}
+#qr{inset:0;display:grid;place-items:center;background:#1d0307e6;z-index:4}#qr canvas{height:860px;width:860px;border-radius:20px}

@@ -32,10 +32,13 @@ async function kobleTil(kode, fra, paaMelding, paaStatus = () => {}) {
           else if (t === 3) inn(d.slice(2 + (d[0] << 8 | d[1])));
         }
       };
-      w.onclose = () => { if (w !== ws) return; klar = false; paaStatus(false); setTimeout(start, 1500); };
+      w.onclose = () => { if (w !== ws) return; klar = false; paaStatus(false); setTimeout(() => { if (w === ws) start(); }, 1200); };
     };
     start();
-    setInterval(() => { if (klar) ws.send(pakke(0xC0, [])); if (Date.now() - sist > 45000) ws.close(); }, 20000);
+    // livstegn hvert 4. sekund; er det stille i 12 sekunder, kobles det til på nytt uten å vente på nettleseren
+    const paaNytt = () => { const g = ws; paaStatus(false); start(); try { g.close(); } catch {} };
+    setInterval(() => { if (Date.now() - sist > 12000) paaNytt(); else if (klar && ws.readyState === 1) ws.send(pakke(0xC0, [])); }, 4000);
+    addEventListener("online", paaNytt);
     ut = b => { if (klar && ws.readyState === 1) ws.send(pakke(0x30, [...tekst(emne), ...b])); };
   }
   return async m => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, nokkel, enc.encode(JSON.stringify({ ...m, fra })))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); ut(b); };
