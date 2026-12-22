@@ -18,7 +18,8 @@ function felt(type, knapp, attr) {
   b.style.marginTop = "14px"; f.append(i, b); f.onsubmit = e => { e.preventDefault(); const v = i.value.trim(); if (v) svar(type === "tall" ? Number(v) : v); }; M.append(f);
 }
 function tegn(tving) {
-  if (!S) return; const i = meg(), a = i < 0 ? "" : JSON.stringify([S.gitt[i], S.har.includes(i), S.fors[i]]);
+  if (!S) return; document.getElementById("logo").classList.toggle("vis", !["koble", "vent", "film"].includes(S.t));      // tittelen vises først etter filmen
+  const i = meg(), a = i < 0 ? "" : JSON.stringify([S.gitt[i], S.har.includes(i), S.fors[i]]);
   document.getElementById("hvem").textContent = i < 0 ? "" : S.navn[i]; document.getElementById("poeng").textContent = i < 0 ? "" : S.p[i] + " poeng";
   const n = [S.steg, S.fase, i, a, i < 0 ? S.dev.join() + S.borte.join() : "", !!vent].join("|"); if (n === sett && !tving) return; sett = n;
   if (!tving && skriver === S.steg && S.t === "spor" && !S.ferdig && !vent && i >= 0 && !S.gitt[i] && !S.har.includes(i) && M.querySelector("input")) return;      // ny ledetråd: la den som skriver få skrive ferdig
