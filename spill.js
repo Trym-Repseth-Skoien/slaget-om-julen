@@ -12,14 +12,14 @@ const sk = () => T.steg + ":" + (STEG[T.steg].t === "finale" ? T.fase : 0), SV =
 const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(T)); } catch {} };
 
 /* ---------- alle steg i rekkefølge ---------- */
-const STEG = [{ t: "oppsett" }, { t: "koble" }, { t: "vent" }, { t: "film" }, { t: "navn" }];
+const STEG = [{ t: "oppsett" }, ...(NETT.paa ? [{ t: "koble" }] : []), { t: "vent" }, { t: "film" }, { t: "navn" }];
 RUNDER.forEach((r, i) => {
   STEG.push({ t: "runde", r, nr: i + 1 });
   r.sporsmal.forEach((s, j) => STEG.push({ t: r.type, r, s, nr: j + 1 }));
   if (r.type !== "finale") STEG.push({ t: "tavle", siste: i === RUNDER.length - 2 });
 });
 STEG.push({ t: "vinner" });
-const faser = s => ({ valg: 1, spor: s.s && s.s.spor ? s.s.spor.length : 0, pek: 1, tall: 1, emoji: 1, finale: 2 }[s.t] || 0);
+const faser = s => ({ valg: 1, spor: s.s && s.s.spor ? s.s.spor.length : 0, pek: NETT.paa ? 1 : 0, tall: 1, emoji: 1, finale: 2 }[s.t] || 0);
 
 /* ---------- lyd ---------- */
 let ac;
@@ -72,6 +72,7 @@ function tid(sek) {
   return d;
 }
 const hint = { oppsett: "", koble: "Mellomrom: videre", vent: "", film: "", navn: "Mellomrom: start første runde", valg: "Mellomrom: fasit og poeng", spor: "Mellomrom: neste ledetråd · 1–6: gi poeng", pek: "Mellomrom: vis stemmene", tall: "Mellomrom: fasit og poeng", emoji: "Mellomrom: fasit · 1–6: gi poeng", finale: "Mellomrom: videre" };
+if (!NETT.paa) Object.assign(hint, { valg: "Mellomrom: fasit · 1–6: gi poeng", pek: "1–6: gi poeng til dem som pekte likt som flertallet", tall: "Mellomrom: fasit · 1–6: gi poeng til den nærmeste" });
 let hjelpTid;
 function hjelp(t) { const h = $("#hjelp"); h.textContent = t || ""; h.style.opacity = 1; clearTimeout(hjelpTid); hjelpTid = setTimeout(() => h.style.opacity = 0, 6000); }
 
@@ -114,7 +115,7 @@ const VIS = {
     film.play().then(() => spillLyd(LYDSTART)).catch(() => { spillLyd(41.4); neste(); });
   },
   navn(s, f) { if (lyd.paused) spillLyd(41.4); const d = el("div", "navn"); T.navn.forEach((n, i) => { const x = el("span", "", n); x.style.animationDelay = .5 + i * .74 + "s"; d.append(x); }); f.append(d); },
-  runde(s, f) { pling([523, 659, 784, 1047]); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", s.r.regel)); },
+  runde(s, f) { pling([523, 659, 784, 1047]); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", NETT.paa ? s.r.regel : s.r.muntlig)); },
   valg(s, f) {
     hode(s, f); f.append(el("div", "q", s.s.q)); const v = el("div", "valg");
     s.s.v.forEach((t, i) => { const d = el("div", T.fase ? (i === s.s.r ? "riktig" : "feil") : ""); d.append(el("b", "", i + 1), el("span", "", t)); v.append(d); });
@@ -126,7 +127,7 @@ const VIS = {
     if (ferdig) svar(f, s.s.f); else f.append(u);
   },
   pek(s, f) {
-    hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(el("p", "regel", "Stem på mobilen"));
+    hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(el("p", "regel", NETT.paa ? "Stem på mobilen" : "Tre … to … én … pek!"));
     const a = stemmer(), m = Math.max(1, ...a), t = el("div", "tavle"); T.navn.map((n, i) => ({ n, a: a[i] })).filter(x => x.a).sort((x, y) => y.a - x.a).forEach(x => { const d = el("div"); if (x.a < m) d.style.background = "#2a060bd9"; d.append(el("span", "", x.n), el("b", "", x.a)); d.style.fontSize = "42px"; t.append(d); }); f.append(t);
   },
   tall(s, f) { hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(tid(30)); svar(f, s.s.f, s.s.n); visSvar(f, i => Math.abs(SV()[i] - s.s.a)); },
@@ -138,7 +139,7 @@ const VIS = {
       T.navn.forEach((n, i) => { const maks = Math.max(100, T.p[i]), l = el("label", "", `${n} (maks ${maks})`), x = el("input"); x.type = "number"; x.min = 0; x.max = maks; x.step = 50; x.value = T.innsats[i] ?? 100;
         x.oninput = () => { T.innsats[i] = Math.max(0, Math.min(maks, Math.round(+x.value || 0))); lagre(); }; x.onchange = () => x.value = T.innsats[i]; T.innsats[i] = +x.value; x.dataset.i = i; l.append(x); g.append(l); });
       g.onclick = e => e.stopPropagation(); f.append(g);
-    } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); hjelp("1–6: rett opp hvem som svarte riktig"); } }
+    } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); hjelp("1–6: marker alle som svarte riktig"); } }
   },
   tavle(s, f) { f.append(el("h2", "", s.siste ? "Stillingen før Slaget" : "Stillingen")); const t = el("div", "tavle"); rekke().forEach((x, i) => { const d = el("div"); d.style.animationDelay = .15 * (T.navn.length - i) + "s"; d.append(el("b", "", i + 1), el("span", "", x.n), el("b", "", x.p)); d.lastChild.style.width = "auto"; t.append(d); }); f.append(t); },
   vinner(s, f) {
@@ -246,6 +247,6 @@ function bilde(na) {
 }
 function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); scene.style.transform = `scale(${k}) translate(-50%,-50%)`; }
 addEventListener("resize", tilpass); tilpass();
-lyd.volume = 1; if (STEG[T.steg].t === "film") T.steg = 2;
+lyd.volume = 1; if (STEG[T.steg].t === "film") T.steg = STEG.findIndex(x => x.t === "vent");
 vis(); requestAnimationFrame(bilde);
-kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene, prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });
+if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene, prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });

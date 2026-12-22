@@ -1,7 +1,8 @@
 // Forbindelsen mellom TV-en og mobilene. Alt krypteres med koden i QR-koden før det sendes.
 // tjeneste: adressen til meldingstjenesten (wss://...). Tom = virker bare mellom faner på samme PC (til prøving).
 // mobil: adressen til mobilsiden på nettet. Tom = samme sted som denne siden.
-const NETT = { tjeneste: "wss://broker.hivemq.com:8884/mqtt", mobil: "" };
+// paa: false = muntlige svar, ingen mobiler og ingenting sendes ut på nettet.
+const NETT = { paa: false, tjeneste: "wss://broker.hivemq.com:8884/mqtt", mobil: "" };
 const lagKode = () => { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => a[x % 32]).join(""); };
 async function kobleTil(kode, fra, paaMelding, paaStatus = () => {}) {
   const enc = new TextEncoder(), dec = new TextDecoder();
