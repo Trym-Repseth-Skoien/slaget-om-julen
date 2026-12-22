@@ -44,7 +44,7 @@ function tegn(tving) {
     M.append(el("div", "emoji", S.q)); if (S.fors[i]) tittel("Feil svar", "Prøv igjen!"); felt("tekst", "Send svaret"); if (S.fors[i]) M.querySelector("input").focus();
   } else if (S.t === "finale") {
     if (S.fase === 2) return ferdig();
-    if (S.fase === 0) { M.append(el("h2", "", "Tema: " + S.tema)); har ? tittel(mitt + " poeng", "Innsatsen er sendt") : (tittel("Hvor mye satser du?", "Du kan satse opptil " + S.maks[i] + " poeng"), felt("tall", "Sats", { min: 0, max: S.maks[i] })); }
+    if (S.fase === 0) { M.append(el("h2", "", "Tema: " + S.tema)); har ? tittel(mitt + " poeng", "Innsatsen er sendt") : (tittel("Hvor mye satser du?"), felt("tall", "Sats", { min: 0, max: 999999 })); }
     else { M.append(el("h2", "", S.q)); har ? tittel(mitt, "Svaret er sendt") : felt("tekst", "Send svaret"); }
   } else if (S.t === "vinner") tittel(S.p[i] === Math.max(...S.p) ? "Du vant Slaget om julen!" : "Takk for kampen!", S.p[i] + " poeng");
   else if (S.t === "runde") { tittel(S.runde); M.append(el("p", "", S.regel)); }

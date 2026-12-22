@@ -1,5 +1,6 @@
 "use strict";
 const $ = s => document.querySelector(s), scene = $("#scene"), flate = $("#flate"), film = $("#film"), dans = $("#dans"), lyd = $("#musikk"), bak = $("#bakgrunn") || new Audio(), logo = $("#logo");
+const SATS = 999999;                                             // fri innsats i finalen, bare begrenset av plassen på skjermen
 const LYDSTART = 1.5, TITTEL = 35.6, SLUTT = 39.9;              // sekunder: hvor låta starter, når tittelen kommer, når filmen går over i quizen
 const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.className = k; if (tekst != null) e.textContent = tekst; return e; };
 
@@ -134,8 +135,8 @@ const VIS = {
     f.append(el("div", "lite", "Tema: " + s.s.tema));
     if (T.fase === 0) {
       f.append(el("h2", "", "Hvor mye tør du å satse?")); const g = el("div", "felt");
-      T.navn.forEach((n, i) => { const maks = Math.max(100, T.p[i]), l = el("label", "", `${n} (maks ${maks})`), x = el("input"); x.type = "number"; x.min = 0; x.max = maks; x.step = 50; x.value = T.innsats[i] ?? 0;
-        x.oninput = () => { T.innsats[i] = Math.max(0, Math.min(maks, Math.round(+x.value || 0))); lagre(); }; x.onchange = () => x.value = T.innsats[i]; T.innsats[i] = +x.value; x.dataset.i = i; l.append(x); g.append(l); });
+      T.navn.forEach((n, i) => { const l = el("label", "", n), x = el("input"); x.type = "number"; x.min = 0; x.max = SATS; x.step = 50; x.value = T.innsats[i] ?? 0;
+        x.oninput = () => { T.innsats[i] = Math.max(0, Math.min(SATS, Math.round(+x.value || 0))); lagre(); }; x.onchange = () => x.value = T.innsats[i]; T.innsats[i] = +x.value; x.dataset.i = i; l.append(x); g.append(l); });
       g.onclick = e => e.stopPropagation(); f.append(g);
     } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); } }
   },
@@ -196,7 +197,7 @@ function kring() {
   if (!sendUt || passiv) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), borte: T.navn.map((n, i) => borte(i)), fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f };
   if (s.t === "runde") { ut.runde = s.r.navn; ut.regel = mobil ? s.r.regel : s.r.muntlig; }
   if (["valg", "pek", "tall", "spor", "emoji"].includes(s.t)) ut.q = s.s.q; if (s.t === "spor") ut.siste = T.fase === faser(s) - 1; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
-  if (s.t === "finale") { ut.tema = s.s.tema; ut.maks = T.p.map(x => Math.max(100, x)); if (T.fase) ut.q = s.s.q; }
+  if (s.t === "finale") { ut.tema = s.s.tema; if (T.fase) ut.q = s.s.q; }
   sendUt(ut);
 }
 const forsok = () => BZ().f ??= {};                               // antall forsøk per spiller i emojirunden
@@ -216,7 +217,7 @@ function fraMobil(m) {                                            // alt fra mob
     if (riktig(v, s.s.godta)) return gi(i);
     pling([220, 185], .06); lagre(); tegnSpillere(); return kring();
   }
-  if (s.t === "finale") { if (T.fase === 0) { if (!nr) return; v = T.innsats[i] = Math.max(0, Math.min(Math.max(100, T.p[i]), Math.round(v))); const x = $(`input[data-i="${i}"]`); if (x) x.value = v; } else { if (typeof v !== "string") return; v = v.slice(0, 40); } }
+  if (s.t === "finale") { if (T.fase === 0) { if (!nr) return; v = T.innsats[i] = Math.max(0, Math.min(SATS, Math.round(v))); const x = $(`input[data-i="${i}"]`); if (x) x.value = v; } else { if (typeof v !== "string") return; v = v.slice(0, 40); } }
   SV()[i] = v; pling([880], .05); lagre(); tegnSpillere(); kring();
 }
 
