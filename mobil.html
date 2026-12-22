@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Slaget om julen</title>
+<meta name="theme-color" content="#5a0a13"><style>
+:root{--gull:linear-gradient(160deg,#fff1c0,#d99a2b 38%,#ffe9a8 55%,#a8650f 88%,#f0c66a)}
+*{box-sizing:border-box;margin:0}html{height:100%;background:#22030a}
+body{min-height:100%;background:radial-gradient(circle at 12% 78%,#ffb84d22 0 30px,#0000 90px),radial-gradient(circle at 90% 62%,#ffb84d1c 0 40px,#0000 110px),radial-gradient(ellipse at 50% 30%,#8d1420,#5a0a13 50%,#22030a);color:#fff6df;font:20px/1.4 Georgia,serif;display:flex;flex-direction:column;padding-top:118px}
+#gran,#lys{position:fixed;left:0;top:0;width:100%;height:150px;pointer-events:none}#gran{filter:drop-shadow(0 6px 6px #0009)}
+#logo{display:block;width:78%;max-width:340px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:4px 22px;color:#ffe1a0;min-height:44px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:13px;padding:10px 20px 36px;max-width:560px;width:100%;margin:0 auto;text-align:center}
+h1{font-weight:400;font-size:36px;line-height:1.2;color:#ffdf90;text-shadow:0 2px 3px #2a0308}h2{font-weight:400;font-size:25px;line-height:1.3;margin-bottom:8px;text-wrap:balance}
+button,input{font:inherit;width:100%;border-radius:16px;padding:17px;border:2px solid transparent}
+button{background:linear-gradient(180deg,#3d0810,#23040a) padding-box,var(--gull) border-box;color:#fff6df;font-size:22px;touch-action:manipulation;box-shadow:0 6px 14px #0007,inset 0 1px 0 #ffffff1f;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.98)}button:disabled{opacity:.42}
+button.valgt,button.send{background:linear-gradient(180deg,#fff1c0,#e8b04a 60%,#c98524);color:#3d0508;opacity:1}button.riktig{background:linear-gradient(180deg,#2b8a4b,#125029) padding-box,var(--gull) border-box;color:#fff;opacity:1}
+input{background:#fff6df padding-box,var(--gull) border-box;background:linear-gradient(#fff6df,#fff6df) padding-box,var(--gull) border-box;color:#2a060b;font-size:26px;text-align:center}
+.to{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button.stor{aspect-ratio:1;max-width:290px;margin:26px auto 0;border-radius:50%;font-size:34px;border:0;position:relative;background:radial-gradient(circle at 34% 26%,#ff9a92,#d11f2a 34%,#8a0d16 72%,#4d0409);box-shadow:0 18px 36px #000a;text-shadow:0 2px 4px #4d0409}
+button.stor::before{content:"";position:absolute;left:50%;top:-20px;width:52px;height:30px;transform:translateX(-50%);border-radius:7px 7px 3px 3px;background:var(--gull)}
+button:focus-visible,input:focus-visible{outline:3px solid #fff}
+#status{padding:8px;text-align:center;background:#000a}
+</style></head><body><canvas id="gran"></canvas><canvas id="lys"></canvas><img id="logo" src="media/logo.png" alt="Slaget om julen"><header><span id="hvem"></span><span id="poeng"></span></header><main id="m"></main><div id="status" hidden>Mistet kontakten. Prøver igjen …</div>
+<script src="pynt.js"></script><script src="nett.js"></script><script src="mobil.js"></script></body></html>

@@ -1,0 +1,25 @@
+// Åpner quizen. På nettet ligger film, bilder, musikk og fasit kryptert og låses opp med passordet.
+const PAKKET = true;
+const FILER = ["sporsmal.js", ...[...document.querySelectorAll("[data-fil]")].map(x => x.dataset.fil)];
+async function las(b, pass) {
+  const u = new TextEncoder(), k = await crypto.subtle.importKey("raw", u.encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const n = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: u.encode("slaget om julen filer"), iterations: 400000 }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return b2 => crypto.subtle.decrypt({ name: "AES-GCM", iv: b2.slice(0, 12) }, n, b2.slice(12));
+}
+const kode = src => new Promise((ok, feil) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = feil; document.body.append(s); });
+const MIME = { js: "text/javascript", mp4: "video/mp4", mp3: "audio/mpeg", png: "image/png", jpg: "image/jpeg" };
+async function apne(pass) {
+  const adr = {};
+  if (PAKKET) {
+    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
+    const dekrypter = await las(null, pass), ta = async f => { adr[f] = URL.createObjectURL(new Blob([await dekrypter(await hent(f))], { type: MIME[f.split(".").pop()] })); };
+    await ta("sporsmal.js"); await Promise.all([...new Set(FILER)].map(f => adr[f] || ta(f).catch(e => { if (!/mangler/.test(e.message)) throw e; })));
+  } else FILER.forEach(f => adr[f] = f);
+  document.querySelectorAll("[data-fil]").forEach(x => { if (adr[x.dataset.fil]) x.src = adr[x.dataset.fil]; });
+  await kode(adr["sporsmal.js"]); await kode("spill.js");
+}
+{
+  const f = document.getElementById("las"), i = f.querySelector("input"), p = f.querySelector("p"), husk = "slaget-pass";
+  const prov = async x => { p.textContent = "Laster film og musikk …"; try { await apne(x); try { localStorage.setItem(husk, x); } catch {} f.hidden = true; } catch (e) { f.hidden = false; p.textContent = e.name === "OperationError" ? "Feil passord" : "Fikk ikke lastet alt. Prøv igjen."; } };
+  if (!PAKKET) apne(); else { f.hidden = false; f.onsubmit = e => { e.preventDefault(); prov(i.value.trim().toLowerCase()); }; let g; try { g = localStorage.getItem(husk); } catch {} if (g) prov(g); }
+}
