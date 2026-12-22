@@ -56,7 +56,7 @@ input{display:block;width:400px;margin-top:6px;font:44px "Georgia Pro",Georgia,s
 #slor{background:radial-gradient(circle at 18% 72%,#ffb84d26 0 60px,#0000 150px),radial-gradient(circle at 84% 60%,#ffb84d1f 0 80px,#0000 190px),radial-gradient(circle at 70% 88%,#ff6a4d1f 0 50px,#0000 130px),radial-gradient(circle at 30% 40%,#ffd98a14 0 90px,#0000 200px),radial-gradient(ellipse at 50% 42%,#8d1420f0,#5a0a13f7 48%,#22030a 100%)}
 #slor::after{content:"";position:absolute;inset:26px;border:3px solid;border-image:var(--gull) 1;opacity:.75;box-shadow:inset 0 0 0 8px #22030a55,inset 0 0 0 9px #d9a24a66}
 #gran{left:0;top:0;opacity:0;transform:translateY(-120px);transition:1.6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 14px 14px #0009)}
-.inne #gran{opacity:1;transform:none}
+.inne #gran,.start #gran{opacity:1;transform:none}
 .start #slor{opacity:1}.start #verden{filter:blur(6px) brightness(.5)}
 #flate{padding-top:150px}
 .lite{color:#ffe1a0;font-size:32px}
@@ -82,11 +82,12 @@ h1,h2,.gull{padding:.05em .1em .16em}
 #buzz p{font-size:46px;opacity:1}#buzz.paa{pointer-events:auto}
 #qr{inset:0;display:grid;place-items:center;background:#1d0307e6;z-index:4}#qr canvas{height:860px;width:860px;border-radius:20px}
 /* ---------- åpningen: QR-kode med nisselue, navnene kommer fram på hver side ---------- */
-.start #flate{justify-content:flex-start;padding:452px 60px 0}
+.kino #slor,.kino #gran{transition-duration:.3s}.kino #verden{transition:none}
+.start #flate{justify-content:flex-start;padding:285px 60px 0}
 .koble{display:grid;grid-template-columns:1fr auto 1fr;gap:125px;align-items:center;width:100%}
 .qrramme{position:relative;padding:34px;border-radius:30px;background:#fffdf6;box-shadow:0 0 0 7px #d9a24a,0 0 0 11px #7a4708,0 26px 60px #000b,0 0 90px #ffb04040}
-.qrramme canvas{display:block;width:420px;height:420px}
-.lue{position:absolute;width:300px;left:-150px;top:-148px;transform:rotate(-24deg);filter:brightness(1.13) drop-shadow(0 10px 9px #0007);pointer-events:none}
+.qrramme canvas{display:block;width:540px;height:540px}
+.lue{position:absolute;width:350px;left:-176px;top:-172px;transform:rotate(-24deg);filter:brightness(1.13) drop-shadow(0 10px 9px #0007);pointer-events:none}
 .liste{display:grid;gap:26px;justify-items:end}.liste+.qrramme+.liste{justify-items:start}
 .liste div{font-family:"Imprint MT Shadow",Georgia,serif;font-size:58px;line-height:1.2;min-width:400px;padding:14px 40px 18px;border:3px solid transparent;border-radius:18px;color:#fff3c8;background:linear-gradient(180deg,#2b8a4b,#125029) padding-box,var(--gull) border-box;box-shadow:0 12px 28px #0008,inset 0 1px 0 #ffffff33;opacity:0;transform:scale(.6);pointer-events:none;cursor:pointer}
 .liste .med{opacity:1;transform:none;pointer-events:auto;transition:transform .6s cubic-bezier(.2,1.7,.4,1),opacity .3s}.liste .vekk{opacity:.55}

@@ -13,7 +13,7 @@ const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(T)); }
 
 /* ---------- alle steg i rekkefølge ---------- */
 let mobil = NETT.paa;                                            // M-tasten bytter til muntlige svar hvis nettet svikter
-const STEG = [...(NETT.paa ? [{ t: "koble" }] : []), { t: "vent" }, { t: "film" }, { t: "navn" }];
+const STEG = [{ t: NETT.paa ? "koble" : "vent" }, { t: "film" }, { t: "navn" }];
 RUNDER.forEach((r, i) => {
   STEG.push({ t: "runde", r, nr: i + 1 });
   r.sporsmal.forEach((s, j) => STEG.push({ t: r.type, r, s, nr: j + 1 }));
@@ -88,9 +88,9 @@ function visLogo(paa, brat) { logo.classList.toggle("myk", !brat); logo.style.op
 function vis(nyttSteg = true) {
   const s = STEG[T.steg]; clearTimeout(klokke); lagre();
   const inne = !!s.r || s.t === "tavle";
-  scene.classList.toggle("inne", inne); scene.classList.toggle("start", s.t === "koble"); scene.classList.toggle("medspill", inne && s.t !== "tavle" && s.t !== "runde");
+  scene.classList.toggle("inne", inne); scene.classList.toggle("start", s.t === "koble"); scene.classList.toggle("kino", s.t === "film"); scene.classList.toggle("medspill", inne && s.t !== "tavle" && s.t !== "runde");
   if (s.t !== "film") { film.pause(); if (!["koble", "vent"].includes(s.t)) sluttbilde(); else { film.style.opacity = 0; dans.style.opacity = 0; } }
-  visLogo(["koble", "vent", "navn"].includes(s.t), false);
+  visLogo(["vent", "navn"].includes(s.t), false);
   flate.className = nyttSteg ? "ut" : ""; flate.style.paddingBottom = inne && s.t !== "tavle" && s.t !== "runde" ? "" : "60px";
   flate.replaceChildren(); hjelp("");
   volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : s.t === "navn" ? .45 : 0); bakgrunn(inne);
@@ -261,7 +261,8 @@ function bilde(na) {
     if (f >= Math.min(SLUTT, (film.duration || 99) - .06)) { visLogo(true, true); neste(); }
   }
   c.clearRect(0, 0, 1920, 1080);
-  pyntet += ((scene.classList.contains("inne") ? 1 : 0) - pyntet) * Math.min(1, dt * 2.2);
+  pyntet += ((scene.classList.contains("inne") || s === "koble" ? 1 : 0) - pyntet) * Math.min(1, dt * 2.2);
+  if (s === "film") pyntet = 0;
   if (pyntet > .01) { c.globalAlpha = pyntet; tenn(c, granLys, b / 2); c.globalAlpha = 1; }
   if (s !== "film") {
     c.fillStyle = "#fff"; for (const q of fnugg) { q.y += q.v * dt; q.s += dt; q.x += Math.sin(q.s) * 12 * dt; if (q.y > 1090) { q.y = -8; q.x = Math.random() * 1920; } c.globalAlpha = .22 + q.r * .12; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }
@@ -272,7 +273,7 @@ function bilde(na) {
 }
 function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); scene.style.transform = `scale(${k}) translate(-50%,-50%)`; }
 addEventListener("resize", tilpass); tilpass();
-lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = STEG.findIndex(x => x.t === "vent");
+lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = 0;
 { const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.navn.map(() => null) }; }      // siden er lastet på nytt: alt starter forfra, også mobilene
 /* bare én TV-fane om gangen, advarsel før siden lukkes midt i spillet, og skjermen holdes våken */
 let passiv = false;
