@@ -5,11 +5,11 @@ const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.clas
 
 /* ---------- tilstand, lagres så spillet tåler at siden lastes på nytt ---------- */
 const NY = () => ({ navn: [...SPILLERE], p: SPILLERE.map(() => 0), steg: 0, fase: 0, alle: {}, svar: {}, delt: {}, buzz: {}, dev: SPILLERE.map(() => null), innsats: {} });
-let T = NY(), lagret = null;                                     // lagret: et avbrutt spill som kan fortsettes
+let T = NY();
 try { const g = JSON.parse(localStorage.getItem("slaget")); if (g && g.alle && g.dev && g.navn && g.p.length === g.navn.length) T = g; } catch {}
 const G = () => T.alle[T.steg] ??= {}, BZ = () => T.buzz[T.steg] ??= { n: -1, ute: [] };      // poeng gitt og buzzer på dette steget
 const sk = () => T.steg + ":" + (["finale", "spor"].includes(STEG[T.steg].t) ? T.fase : 0), SV = k => T.svar[k ?? sk()] ??= {};
-const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(lagret || T)); } catch {} };
+const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(T)); } catch {} };
 
 /* ---------- alle steg i rekkefølge ---------- */
 const STEG = [{ t: "oppsett" }, ...(NETT.paa ? [{ t: "koble" }] : []), { t: "vent" }, { t: "film" }, { t: "navn" }];
@@ -21,7 +21,7 @@ RUNDER.forEach((r, i) => {
 STEG.push({ t: "vinner" });
 const faser = s => ({ valg: 1, spor: s.s && s.s.spor ? s.s.spor.length : 0, pek: NETT.paa ? 1 : 0, tall: 1, emoji: 1, finale: 2 }[s.t] || 0);
 
-function nyttSpill() { lagret = null; T = { ...NY(), navn: T.navn, p: T.navn.map(() => 0), dev: T.dev }; fest = false; flate.style.justifyContent = ""; lyd.pause(); vis(); }
+function nyttSpill() { T = { ...NY(), navn: T.navn, p: T.navn.map(() => 0), dev: T.dev }; fest = false; flate.style.justifyContent = ""; lyd.pause(); vis(); }
 
 /* ---------- lyd ---------- */
 let ac;
@@ -101,9 +101,8 @@ const VIS = {
     const g = el("div", "felt"), inn = [];
     for (let i = 0; i < 6; i++) { const l = el("label", "", "Spiller " + (i + 1)), x = el("input"); x.value = T.navn[i] || ""; x.maxLength = 14; l.append(x); g.append(l); inn.push(x); }
     const b = el("button", "knapp", "Klar til fest");
-    b.onclick = e => { e.stopPropagation(); const n = inn.map(x => x.value.trim()).filter(Boolean); if (n.length < 2) return inn[n.length].focus(); const dev = T.dev, gml = T.navn; lagret = null; T = { ...NY(), navn: n, p: n.map(() => 0), dev: n.map((x, i) => gml[i] === x ? dev[i] ?? null : null), steg: 1 }; document.documentElement.requestFullscreen?.().catch(() => {}); vis(); };
+    b.onclick = e => { e.stopPropagation(); const n = inn.map(x => x.value.trim()).filter(Boolean); if (n.length < 2) return inn[n.length].focus(); const dev = T.dev, gml = T.navn; T = { ...NY(), navn: n, p: n.map(() => 0), dev: n.map((x, i) => gml[i] === x ? dev[i] ?? null : null), steg: 1 }; document.documentElement.requestFullscreen?.().catch(() => {}); vis(); };
     b.style.margin = "0 14px"; const rad = el("div"); rad.append(b);
-    if (lagret) { const k = el("button", "knapp dus", "Fortsett forrige spill"); k.style.margin = "0 14px"; k.onclick = e => { e.stopPropagation(); T = lagret; lagret = null; document.documentElement.requestFullscreen?.().catch(() => {}); vis(); }; rad.append(k); }
     f.append(g, rad); g.onclick = e => e.stopPropagation();
   },
   koble(s, f) {
@@ -266,7 +265,6 @@ function bilde(na) {
 function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); scene.style.transform = `scale(${k}) translate(-50%,-50%)`; }
 addEventListener("resize", tilpass); tilpass();
 lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = STEG.findIndex(x => x.t === "vent");
-{ const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.navn.map(() => null) };      // siden er lastet på nytt: alt starter forfra, også mobilene
-  if (STEG[g.steg] && !["oppsett", "koble", "vent", "vinner"].includes(STEG[g.steg].t)) lagret = g; }
+{ const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.navn.map(() => null) }; }      // siden er lastet på nytt: alt starter forfra, også mobilene
 vis(); requestAnimationFrame(bilde);
 if (NETT.paa) kobleTil(ROM, "tv", fraMobil, ok => { hjelp(ok ? "" : "Ingen kontakt med mobilene. Prøver igjen …"); if (ok) kring(); }).then(x => { sendUt = x; kring(); setInterval(kring, 4000); });
