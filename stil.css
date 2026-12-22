@@ -43,8 +43,8 @@ h1{font-size:132px;line-height:1.05}h2{font-size:76px;line-height:1.15}
 .felt{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:44px 0}.felt label{font-size:30px;text-align:left;color:#f3d9a8}
 input{display:block;width:400px;margin-top:6px;font:44px "Georgia Pro",Georgia,serif;padding:12px 18px;color:#fff6df;background:#2a060be6;border:2px solid #d9a24a;border-radius:10px}
 .knapp{font:44px "Georgia Pro",Georgia,serif;padding:18px 54px;border-radius:12px;border:0;background:#ffdf90;color:#4a0a10;cursor:pointer}
-.navn{display:grid;grid-template-columns:repeat(3,auto);gap:18px 110px;justify-content:center;margin-top:290px}
-.navn span{font-family:"Imprint MT Shadow",Georgia,serif;font-size:84px;color:#ffe7ae;text-shadow:0 4px 22px #000,0 0 6px #000;animation:inn .8s both}
+.navn{position:absolute;left:0;right:0;top:575px;display:flex;gap:0 58px;justify-content:center}
+.navn span{font-family:"Imprint MT Shadow",Georgia,serif;font-size:62px;color:#ffe7ae;text-shadow:0 3px 16px #000,0 0 5px #000,0 0 3px #000;animation:inn .8s both}
 #hjelp{right:26px;top:20px;font-size:24px;color:#fff9;text-shadow:0 1px 4px #000;text-align:right}
 @media (prefers-reduced-motion:reduce){.ut>*,.spor li,.tavle div{animation-duration:.01s}}
 .koble{display:flex;gap:90px;align-items:center;margin:40px 0 34px}.koble canvas{width:520px;height:520px;border-radius:18px}
