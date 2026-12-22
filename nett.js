@@ -2,7 +2,7 @@
 // tjeneste: adressen til meldingstjenesten (wss://...). Tom = virker bare mellom faner på samme PC (til prøving).
 // mobil: adressen til mobilsiden på nettet. Tom = samme sted som denne siden.
 // paa: false = muntlige svar, ingen mobiler og ingenting sendes ut på nettet.
-const NETT = { paa: false, tjeneste: "wss://broker.hivemq.com:8884/mqtt", mobil: "" };
+const NETT = { paa: true, tjeneste: "wss://broker.hivemq.com:8884/mqtt", mobil: "https://trym-repseth-skoien.github.io/slaget-om-julen/mobil.html" };
 const lagKode = () => { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return [...crypto.getRandomValues(new Uint8Array(10))].map(x => a[x % 32]).join(""); };
 async function kobleTil(kode, fra, paaMelding, paaStatus = () => {}) {
   const enc = new TextEncoder(), dec = new TextDecoder();
