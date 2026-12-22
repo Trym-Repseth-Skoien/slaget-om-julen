@@ -1,5 +1,5 @@
 "use strict";
-const $ = s => document.querySelector(s), scene = $("#scene"), flate = $("#flate"), film = $("#film"), dans = $("#dans"), lyd = $("#musikk"), bak = $("#bakgrunn"), logo = $("#logo");
+const $ = s => document.querySelector(s), scene = $("#scene"), flate = $("#flate"), film = $("#film"), dans = $("#dans"), lyd = $("#musikk"), bak = $("#bakgrunn") || new Audio(), logo = $("#logo");
 const LYDSTART = 1.5, TITTEL = 35.6, SLUTT = 39.9;              // sekunder: hvor låta starter, når tittelen kommer, når filmen går over i quizen
 const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.className = k; if (tekst != null) e.textContent = tekst; return e; };
 
