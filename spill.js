@@ -8,7 +8,7 @@ const NY = () => ({ navn: [...SPILLERE], p: SPILLERE.map(() => 0), steg: 0, fase
 let T = NY();
 try { const g = JSON.parse(localStorage.getItem("slaget")); if (g && g.alle && g.dev && g.navn && g.p.length === g.navn.length) T = g; } catch {}
 const G = () => T.alle[T.steg] ??= {}, BZ = () => T.buzz[T.steg] ??= { n: -1, ute: [] };      // poeng gitt og buzzer på dette steget
-const sk = () => T.steg + ":" + (STEG[T.steg].t === "finale" ? T.fase : 0), SV = k => T.svar[k ?? sk()] ??= {};
+const sk = () => T.steg + ":" + (["finale", "spor"].includes(STEG[T.steg].t) ? T.fase : 0), SV = k => T.svar[k ?? sk()] ??= {};
 const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(T)); } catch {} };
 
 /* ---------- alle steg i rekkefølge ---------- */
@@ -57,7 +57,7 @@ function tegnSpillere() {
   visBuzz();
   const f = $("#spillere"); f.replaceChildren();
   T.navn.forEach((n, i) => {
-    const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? "svart" : ""); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
+    const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? (STEG[T.steg].t === "spor" ? "bom" : "svart") : ""); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
     b.onclick = e => { e.stopPropagation(); b.blur(); gi(i); }; f.append(b);
   });
 }
@@ -71,8 +71,8 @@ function tid(sek) {
   clearTimeout(klokke); klokke = setTimeout(() => pling([660, 520, 392]), sek * 1000);
   return d;
 }
-const hint = { oppsett: "", koble: "Mellomrom: videre", vent: "", film: "", navn: "Mellomrom: start første runde", valg: "Mellomrom: fasit og poeng", spor: "Mellomrom: neste ledetråd · 1–6: gi poeng", pek: "Mellomrom: vis stemmene", tall: "Mellomrom: fasit og poeng", emoji: "Mellomrom: fasit · 1–6: gi poeng", finale: "Mellomrom: videre" };
-if (!NETT.paa) Object.assign(hint, { valg: "Mellomrom: fasit · 1–6: gi poeng", pek: "1–6: gi poeng til dem som pekte likt som flertallet", tall: "Mellomrom: fasit · 1–6: gi poeng til den nærmeste" });
+const hint = { oppsett: "", koble: "Mellomrom: videre", vent: "", film: "", navn: "Mellomrom: start første runde", valg: "Mellomrom: fasit og poeng", spor: "Mellomrom: neste ledetråd", pek: "Mellomrom: vis stemmene", tall: "Mellomrom: fasit og poeng", emoji: "Mellomrom: fasit · 1–6: gi poeng", finale: "Mellomrom: videre" };
+if (!NETT.paa) Object.assign(hint, { spor: "Mellomrom: neste ledetråd · 1–6: gi poeng", valg: "Mellomrom: fasit · 1–6: gi poeng", pek: "1–6: gi poeng til dem som pekte likt som flertallet", tall: "Mellomrom: fasit · 1–6: gi poeng til den nærmeste" });
 let hjelpTid;
 function hjelp(t) { const h = $("#hjelp"); h.textContent = t || ""; h.style.opacity = 1; clearTimeout(hjelpTid); hjelpTid = setTimeout(() => h.style.opacity = 0, 6000); }
 
@@ -150,6 +150,7 @@ const VIS = {
 function neste() {
   const s = STEG[T.steg]; if (s.t === "oppsett" || BZ().n >= 0) return;
   if (T.fase < faser(s)) {
+    if (s.t === "spor" && T.dev.some(Boolean) && T.dev.every((d, i) => !d || G()[i])) T.fase = faser(s) - 1;      // alle har svart riktig
     T.fase++; if (T.fase === faser(s)) pling([659, 880]); else pling([440]);
     if (s.t === "finale" && T.fase === 2) { T.alle[T.steg] = {}; T.navn.forEach((n, i) => T.p[i] -= T.innsats[i] || 0); }
     if (T.fase === faser(s)) delUt(s);
@@ -171,6 +172,12 @@ const MOBIL = NETT.mobil || new URL("mobil.html", location.href).href.split("#")
 let sendUt;
 const stemmer = () => { const a = T.navn.map(() => 0); Object.values(SV()).forEach(x => a[x]++); return a; };
 const rens = t => String(t).toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+function lik(a, b) {                                              // antall tegn som skiller to ord
+  let r = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, r[j] + 1, r[j - 1] + (a[i - 1] !== b[j - 1])); r = n; }
+  return r[b.length];
+}
+const riktig = (v, godta) => { const a = rens(v); return godta.map(rens).some(g => a.includes(g) || lik(a, g) <= (g.length > 7 ? 2 : g.length > 4 ? 1 : 0)); };
 function delUt(s) {                                               // gir poeng automatisk når fasiten vises, én gang per spørsmål
   if (T.delt[T.steg]) return; const v = SV(s.t === "finale" ? T.steg + ":1" : undefined), e = Object.entries(v); let vant = [];
   if (s.t === "valg") vant = e.filter(x => x[1] === s.s.r);
@@ -188,7 +195,7 @@ function dom(ok) {
 }
 function kring() {
   if (!sendUt) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), buzz: BZ().n, ute: BZ().ute, ferdig: !!f, lost: Object.values(G()).some(Boolean) };
-  if (["valg", "pek", "tall"].includes(s.t)) ut.q = s.s.q; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
+  if (["valg", "pek", "tall", "spor"].includes(s.t)) ut.q = s.s.q; if (s.t === "spor") ut.siste = T.fase === faser(s) - 1; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
   if (s.t === "finale") { ut.tema = s.s.tema; ut.maks = T.p.map(x => Math.max(100, x)); if (T.fase) ut.q = s.s.q; }
   sendUt(ut);
 }
@@ -197,10 +204,15 @@ function fraMobil(m) {                                            // alt fra mob
   const s = STEG[T.steg], i = T.dev.indexOf(m.dev);
   if (m.t === "med") { if (i < 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < T.navn.length && !T.dev[m.i]) { T.dev[m.i] = m.dev; pling([659, 988]); lagre(); visListe(); } return kring(); }
   if (i < 0 || m.k !== sk() || !s.s) return;
-  if (m.t === "buzz") { const b = BZ(); if (["spor", "emoji"].includes(s.t) && T.fase < faser(s) && b.n < 0 && !b.ute.includes(i) && !Object.values(G()).some(Boolean)) { b.n = i; pling([988, 1319], .16); lagre(); tegnSpillere(); } return kring(); }
+  if (m.t === "buzz") { const b = BZ(); if (s.t === "emoji" && T.fase < faser(s) && b.n < 0 && !b.ute.includes(i) && !Object.values(G()).some(Boolean)) { b.n = i; pling([988, 1319], .16); lagre(); tegnSpillere(); } return kring(); }
   if (m.t !== "svar" || T.fase >= faser(s) || SV()[i] !== undefined) return kring();
   let v = m.v; const nr = Number.isFinite(v), hel = n => Number.isInteger(v) && v >= 0 && v < n;
-  if (s.t === "valg" ? !hel(s.s.v.length) : s.t === "pek" ? !hel(T.navn.length) : s.t === "tall" ? !nr : s.t !== "finale") return;
+  if (s.t === "valg" ? !hel(s.s.v.length) : s.t === "pek" ? !hel(T.navn.length) : s.t === "tall" ? !nr : !["finale", "spor"].includes(s.t)) return;
+  if (s.t === "spor") {
+    if (typeof v !== "string" || G()[i]) return kring();
+    SV()[i] = v = v.slice(0, 40); if (riktig(v, s.s.godta)) return gi(i);
+    pling([220, 185], .06); lagre(); tegnSpillere(); return kring();
+  }
   if (s.t === "finale") { if (T.fase === 0) { if (!nr) return; v = T.innsats[i] = Math.max(0, Math.min(Math.max(100, T.p[i]), Math.round(v))); const x = $(`input[data-i="${i}"]`); if (x) x.value = v; } else { if (typeof v !== "string") return; v = v.slice(0, 40); } }
   SV()[i] = v; pling([880], .05); lagre(); tegnSpillere(); kring();
 }
