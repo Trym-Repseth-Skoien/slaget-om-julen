@@ -14,7 +14,7 @@ const lagre = () => { try { localStorage.setItem("slaget", JSON.stringify(T)); }
 
 /* ---------- alle steg i rekkefølge ---------- */
 let mobil = NETT.paa;                                            // M-tasten bytter til muntlige svar hvis nettet svikter
-const STEG = [{ t: NETT.paa ? "koble" : "vent" }, { t: "film" }, { t: "navn" }];
+const STEG = [{ t: NETT.paa ? "koble" : "vent" }, { t: "film" }];
 RUNDER.forEach((r, i) => {
   STEG.push({ t: "runde", r, nr: i + 1 });
   r.sporsmal.forEach((s, j) => STEG.push({ t: r.type, r, s, nr: j + 1 }));
@@ -79,7 +79,7 @@ function tid(sek) {
 let hjelpTid, nettfeil = "";
 function hjelp(t) { const h = $("#hjelp"); h.textContent = t || nettfeil; h.style.opacity = 1; clearTimeout(hjelpTid); if (t) hjelpTid = setTimeout(() => hjelp(""), 7000); }
 
-let dansTid;
+let dansTid, sisteT = "", innTid, granTid = 0;
 function sluttbilde() {                                          // siste filmbilde går over i nissen som danser videre
   film.pause(); if (film.currentTime < SLUTT - 1) film.style.opacity = 0;
   if (dans.readyState >= 2) { dans.play().catch(() => {}); dans.style.opacity = 1; }
@@ -88,14 +88,16 @@ function visLogo(paa, brat) { logo.classList.toggle("myk", !brat); logo.style.op
 
 function vis(nyttSteg = true) {
   const s = STEG[T.steg]; clearTimeout(klokke); lagre();
+  const glir = sisteT === "film" && s.t === "runde"; sisteT = s.t; clearTimeout(innTid); scene.classList.toggle("glir", glir); granTid = glir ? performance.now() + 2500 : 0;
+  if (glir) innTid = setTimeout(() => scene.classList.remove("glir"), 5200);      // kameraet går fra tittelen og inn gjennom vinduet
   const inne = !!s.r || s.t === "tavle";
   scene.classList.toggle("inne", inne); scene.classList.toggle("start", s.t === "koble"); scene.classList.toggle("kino", s.t === "film"); scene.classList.toggle("medspill", inne && s.t !== "tavle" && s.t !== "runde");
   if (s.t !== "film") { film.pause(); if (!["koble", "vent"].includes(s.t)) sluttbilde(); else { film.style.opacity = 0; dans.style.opacity = 0; } }
-  visLogo(["vent", "navn"].includes(s.t), false);
+  visLogo(s.t === "vent", false);
   flate.className = nyttSteg ? "ut" : ""; flate.style.paddingBottom = inne && s.t !== "tavle" && s.t !== "runde" ? "" : "60px";
   flate.replaceChildren(); hjelp("");
-  volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : s.t === "navn" ? .45 : 0); bakgrunn(inne);
-  clearTimeout(dansTid); if (inne) dansTid = setTimeout(() => dans.pause(), 2600);      // bak spørsmålene trengs ikke videoen
+  volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : 0); bakgrunn(inne);
+  clearTimeout(dansTid); if (inne) dansTid = setTimeout(() => dans.pause(), glir ? 3600 : 2600);      // bak spørsmålene trengs ikke videoen
   VIS[s.t](s, flate); tegnSpillere(); kring();
 }
 const hode = (s, f) => f.append(el("div", "lite", `${s.r.navn}  ·  ${s.nr} av ${s.r.sporsmal.length}`));
@@ -111,10 +113,9 @@ const VIS = {
   vent() {},
   film() {
     film.style.opacity = 1; dans.style.opacity = 0; film.currentTime = 0; lyd.volume = 1; bak.pause(); filmSist = -1; filmTid = performance.now(); visLogo(false, true);
-    film.play().then(() => spillLyd(LYDSTART)).catch(() => { spillLyd(41.4); neste(); });
+    film.play().then(() => spillLyd(LYDSTART)).catch(() => neste());
   },
-  navn(s, f) { if (lyd.paused) spillLyd(41.4); const d = el("div", "navn"); T.navn.forEach((n, i) => { const x = el("span", "", n); x.style.animationDelay = .5 + i * .74 + "s"; d.append(x); }); f.append(d); },
-  runde(s, f) { pling([523, 659, 784, 1047]); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", mobil ? s.r.regel : s.r.muntlig)); },
+  runde(s, f) { setTimeout(() => { if (STEG[T.steg] === s) pling([523, 659, 784, 1047]); }, scene.classList.contains("glir") ? 1900 : 0); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", mobil ? s.r.regel : s.r.muntlig)); },
   valg(s, f) {
     hode(s, f); f.append(el("div", "q", s.s.q)); const v = el("div", "valg");
     s.s.v.forEach((t, i) => { const d = el("div", T.fase ? (i === s.s.r ? "riktig" : "feil") : ""); d.append(el("b", "", i + 1), el("span", "", t)); v.append(d); });
@@ -259,7 +260,8 @@ function bilde(na) {
   if (logo.style.opacity > 0 || s === "film") kvister.forEach((k, i) => { const v = (i === 1 ? .24 : .20) * Math.cos(Math.PI * b); k.style.transform = `rotate(${v}rad)${i === 1 ? " scaleX(-1)" : ""}`; });
   if (Math.abs(lyd.volume - volMal) > .005) lyd.volume = Math.max(0, Math.min(1, lyd.volume + Math.sign(volMal - lyd.volume) * Math.min(dt * .45, Math.abs(volMal - lyd.volume))));
   if (volMal === 0 && lyd.volume < .01 && !lyd.paused) lyd.pause();
-  const bm = bakPaa ? bakNiva : 0; if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * .1, Math.abs(bm - bak.volume))));
+  const bm = bakPaa && (lyd.paused || lyd.volume < .1) ? bakNiva : 0; if (bm && bak.volume === 0 && bak.currentTime > .3 && bak.currentTime < 5) bak.currentTime = 0;      // elvis toner ut før julemusikken toner inn fra start
+  if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * .1, Math.abs(bm - bak.volume))));
   if (!bakPaa && bak.volume === 0 && !bak.paused) bak.pause();
   if (s === "film") {
     const f = film.currentTime; if (!lyd.paused) { const av = f + LYDSTART - lyd.currentTime; film.playbackRate = Math.abs(av) < .02 ? 1 : Math.max(.9, Math.min(1.1, 1 - av)); }
@@ -268,7 +270,7 @@ function bilde(na) {
     if (f >= Math.min(SLUTT, (film.duration || 99) - .06)) { visLogo(true, true); neste(); }
   }
   c.clearRect(0, 0, 1920, 1080);
-  pyntet += ((scene.classList.contains("inne") || s === "koble" ? 1 : 0) - pyntet) * Math.min(1, dt * 2.2);
+  pyntet += (((scene.classList.contains("inne") && na > granTid) || s === "koble" ? 1 : 0) - pyntet) * Math.min(1, dt * 2.2);
   if (s === "film") pyntet = 0;
   if (pyntet > .01) { c.globalAlpha = pyntet; tenn(c, granLys, b / 2); c.globalAlpha = 1; }
   if (s !== "film") {
