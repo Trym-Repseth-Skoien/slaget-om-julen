@@ -11,13 +11,13 @@ const MIME = { js: "text/javascript", mp4: "video/mp4", mp3: "audio/mpeg", png: 
 async function apne(pass) {
   const adr = {}; let sanger = async x => { x.src = x.dataset.fil; };
   if (PAKKET) {
-    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin?v=cb1eae63"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
+    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin?v=49d4279d"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
     const dekrypter = await las(null, pass), ta = async f => { adr[f] = URL.createObjectURL(new Blob([await dekrypter(await hent(f))], { type: MIME[f.split(".").pop()] })); };
     await ta("sporsmal.js"); await Promise.all([...new Set(FILER)].map(f => adr[f] || ta(f).catch(e => { if (!/mangler/.test(e.message)) throw e; })));
     sanger = async x => { for (;;) { try { await ta(x.dataset.fil); x.src = adr[x.dataset.fil]; return; } catch { await new Promise(r => setTimeout(r, 4000)); } } };
   } else FILER.forEach(f => adr[f] = f);
   document.querySelectorAll("[data-fil]").forEach(x => { if (adr[x.dataset.fil]) x.src = adr[x.dataset.fil]; });
-  await kode(adr["sporsmal.js"]); await kode("spill.js?v=cb1eae63");
+  await kode(adr["sporsmal.js"]); await kode("spill.js?v=49d4279d");
   document.querySelectorAll(".sang").forEach(sanger);      // sangene hentes i bakgrunnen når quizen er framme
 }
 {
