@@ -42,6 +42,11 @@ let volMal = 1;
 const volum = v => { volMal = v; };
 let bakPaa = false, bakNiva = .16; try { const g = parseFloat(localStorage.getItem("slaget-bak")); if (g >= 0 && g <= 1) bakNiva = g; } catch {}      // julemusikk lavt under spørsmålene
 function bakgrunn(paa) { bakPaa = paa; if (paa && bak.paused) { bak.volume = 0; bak.play().catch(() => {}); } }
+let sang = null, sangTid;                                        // egen sang på et spørsmål: sang: "navn" i sporsmal.js, og sangVed: "fasit" hvis den først skal spilles med svaret
+function velgSang(e) {
+  if (e === sang) return; clearTimeout(sangTid); sang = e; if (!e) return;
+  sangTid = setTimeout(() => { e.currentTime = 0; e.volume = 0; e.play().catch(() => { if (sang === e) sang = null; }); }, 900);      // julemusikken får tone ut først
+}
 function justerBak(d) { bakNiva = Math.max(0, Math.min(.6, Math.round((bakNiva + d) * 100) / 100)); try { localStorage.setItem("slaget-bak", bakNiva); } catch {} hjelp(bakNiva ? `Bakgrunnsmusikk: ${Math.round(bakNiva / .04)} av 15` : "Bakgrunnsmusikk: av"); }
 const spillLyd = fra => { try { lyd.currentTime = fra; lyd.play().catch(() => {}); } catch {} };
 
@@ -96,7 +101,7 @@ function vis(nyttSteg = true) {
   visLogo(s.t === "vent", false);
   flate.className = nyttSteg ? "ut" : ""; flate.style.paddingBottom = inne && s.t !== "tavle" && s.t !== "runde" ? "" : "60px";
   flate.replaceChildren(); hjelp("");
-  volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : 0); bakgrunn(inne);
+  volum(s.t === "film" ? 1 : s.t === "vinner" ? .9 : 0); bakgrunn(inne); velgSang(s.s && s.s.sang && (T.fase >= faser(s)) === (s.s.sangVed === "fasit") ? $("#sang-" + s.s.sang) : null);
   clearTimeout(dansTid); if (inne) dansTid = setTimeout(() => dans.pause(), glir ? 3600 : 2600);      // bak spørsmålene trengs ikke videoen
   VIS[s.t](s, flate); tegnSpillere(); kring();
 }
@@ -130,7 +135,7 @@ const VIS = {
     hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(el("p", "regel", mobil ? "Stem på mobilen" : "Tre … to … én … pek!"));
     const a = stemmer(), m = Math.max(1, ...a), t = el("div", "tavle"); T.navn.map((n, i) => ({ n, a: a[i] })).filter(x => x.a).sort((x, y) => y.a - x.a).forEach(x => { const d = el("div"); if (x.a < m) d.style.background = "#2a060bd9"; d.append(el("span", "", x.n), el("b", "", x.a)); d.style.fontSize = "42px"; t.append(d); }); f.append(t);
   },
-  tall(s, f) { hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(tid(30)); svar(f, s.s.f, s.s.n); visSvar(f, i => Math.abs(SV()[i] - s.s.a)); },
+  tall(s, f) { hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(tid(s.s.tid || 30)); svar(f, s.s.f, s.s.n); visSvar(f, i => Math.abs(SV()[i] - s.s.a)); },
   emoji(s, f) { hode(s, f); f.append(el("div", "emoji", s.s.q)); if (T.fase) svar(f, s.s.f); },
   finale(s, f) {
     f.append(el("div", "lite", "Tema: " + s.s.tema));
@@ -260,8 +265,12 @@ function bilde(na) {
   if (logo.style.opacity > 0 || s === "film") kvister.forEach((k, i) => { const v = (i === 1 ? .24 : .20) * Math.cos(Math.PI * b); k.style.transform = `rotate(${v}rad)${i === 1 ? " scaleX(-1)" : ""}`; });
   if (Math.abs(lyd.volume - volMal) > .005) lyd.volume = Math.max(0, Math.min(1, lyd.volume + Math.sign(volMal - lyd.volume) * Math.min(dt * .45, Math.abs(volMal - lyd.volume))));
   if (volMal === 0 && lyd.volume < .01 && !lyd.paused) lyd.pause();
-  const bm = bakPaa && (lyd.paused || lyd.volume < .1) ? bakNiva : 0; if (bm && bak.volume === 0 && bak.currentTime > .3 && bak.currentTime < 5) bak.currentTime = 0;      // elvis toner ut før julemusikken toner inn fra start
-  if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * .1, Math.abs(bm - bak.volume))));
+  document.querySelectorAll(".sang").forEach(e => {
+    const m = e === sang ? Math.max(.25, Math.min(1, bakNiva * 3)) : 0; if (e.volume !== m && !e.paused) e.volume = Math.max(0, Math.min(1, e.volume + Math.sign(m - e.volume) * Math.min(dt * (m ? 2 : .5), Math.abs(m - e.volume))));
+    if (!m && e.volume === 0 && !e.paused) e.pause();
+  });
+  const bm = bakPaa && !(sang && !sang.ended) && (lyd.paused || lyd.volume < .1) ? bakNiva : 0; if (bm && bak.volume === 0 && bak.currentTime > .3 && bak.currentTime < 5) bak.currentTime = 0;      // elvis toner ut før julemusikken toner inn fra start
+  if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * (sang ? .2 : .1), Math.abs(bm - bak.volume))));
   if (!bakPaa && bak.volume === 0 && !bak.paused) bak.pause();
   if (s === "film") {
     const f = film.currentTime; if (!lyd.paused) { const av = f + LYDSTART - lyd.currentTime; film.playbackRate = Math.abs(av) < .02 ? 1 : Math.max(.9, Math.min(1.1, 1 - av)); }
@@ -287,7 +296,7 @@ lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = 0;
 /* bare én TV-fane om gangen, advarsel før siden lukkes midt i spillet, og skjermen holdes våken */
 let passiv = false;
 function varsel(t) { const d = $("#buzz"); d.replaceChildren(el("p", "", t)); d.classList.add("paa"); }
-try { const k = new BroadcastChannel("slaget-tv"), id = lagKode(); k.onmessage = e => { if (e.data !== id && !passiv) { passiv = true; film.pause(); dans.pause(); lyd.pause(); bak.pause(); varsel("Quizen er åpnet i en annen fane. Lukk denne."); } }; k.postMessage(id); } catch {}
+try { const k = new BroadcastChannel("slaget-tv"), id = lagKode(); k.onmessage = e => { if (e.data !== id && !passiv) { passiv = true; film.pause(); dans.pause(); lyd.pause(); bak.pause(); document.querySelectorAll(".sang").forEach(e => e.pause()); varsel("Quizen er åpnet i en annen fane. Lukk denne."); } }; k.postMessage(id); } catch {}
 addEventListener("beforeunload", e => { if (!passiv && (STEG[T.steg].r || STEG[T.steg].t === "tavle")) e.preventDefault(); });
 film.onended = () => { if (STEG[T.steg].t === "film") { visLogo(true, true); neste(); } };
 const vaaken = () => { if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").catch(() => {}); };
