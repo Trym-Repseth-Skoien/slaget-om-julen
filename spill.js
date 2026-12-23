@@ -135,9 +135,10 @@ const VIS = {
     f.append(el("div", "lite", "Tema: " + s.s.tema));
     if (T.fase === 0) {
       f.append(el("h2", "", "Hvor mye tør du å satse?")); const g = el("div", "felt");
-      T.navn.forEach((n, i) => { const l = el("label", "", n), x = el("input"); x.type = "number"; x.min = 0; x.max = SATS; x.step = 50; x.value = T.innsats[i] ?? 0;
+      T.navn.forEach((n, i) => { if (mobil && T.dev[i]) { T.innsats[i] ??= 0; const d = el("div", "sats", n), b = el("b"); b.dataset.i = i; d.append(b); return g.append(d); }      // de med mobil satser skjult
+        const l = el("label", "", n), x = el("input"); x.type = "number"; x.min = 0; x.max = SATS; x.step = 50; x.value = T.innsats[i] ?? 0;
         x.oninput = () => { T.innsats[i] = Math.max(0, Math.min(SATS, Math.round(+x.value || 0))); lagre(); }; x.onchange = () => x.value = T.innsats[i]; T.innsats[i] = +x.value; x.dataset.i = i; l.append(x); g.append(l); });
-      g.onclick = e => e.stopPropagation(); f.append(g);
+      g.onclick = e => e.stopPropagation(); f.append(g); if (mobil && T.dev.some(Boolean)) f.append(el("p", "regel skjult")); visInnsats();
     } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); } }
   },
   tavle(s, f) { f.append(el("h2", "", s.siste ? "Stillingen før Slaget" : "Stillingen")); const t = el("div", "tavle"); rekke().forEach((x, i) => { const d = el("div"); d.style.animationDelay = .15 * (T.navn.length - i) + "s"; d.append(el("b", "", i + 1), el("span", "", x.n), el("b", "", x.p)); d.lastChild.style.width = "auto"; t.append(d); }); f.append(t); },
@@ -193,6 +194,11 @@ function visListe() {                                             // navnene kom
   d.forEach((x, i) => { x.classList.toggle("med", !!T.dev[i]); x.classList.toggle("vekk", borte(i)); });
   p.textContent = T.dev.every(Boolean) ? "Alle er med!" : "Skann koden og velg navnet ditt";
 }
+function visInnsats() {                                           // innsatsene er skjult til alle med mobil har satset
+  const b = [...document.querySelectorAll(".sats b")], alle = b.every(x => SV()[x.dataset.i] !== undefined), p = $(".skjult");
+  b.forEach(x => { const i = x.dataset.i, inne = SV()[i] !== undefined; x.textContent = alle ? T.innsats[i] : inne ? "✓" : "…"; x.className = alle ? "vist" : inne ? "inne" : ""; });
+  if (p) p.textContent = alle ? "Alle har satset!" : "Innsatsene vises når alle har satset"; return alle;
+}
 function kring() {
   if (!sendUt || passiv) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), borte: T.navn.map((n, i) => borte(i)), fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f };
   if (s.t === "runde") { ut.runde = s.r.navn; ut.regel = mobil ? s.r.regel : s.r.muntlig; }
@@ -218,7 +224,7 @@ function fraMobil(m) {                                            // alt fra mob
     pling([220, 185], .06); lagre(); tegnSpillere(); return kring();
   }
   if (s.t === "finale") { if (T.fase === 0) { if (!nr) return; v = T.innsats[i] = Math.max(0, Math.min(SATS, Math.round(v))); const x = $(`input[data-i="${i}"]`); if (x) x.value = v; } else { if (typeof v !== "string") return; v = v.slice(0, 40); } }
-  SV()[i] = v; pling([880], .05); lagre(); tegnSpillere(); kring();
+  SV()[i] = v; pling([880], .05); if (s.t === "finale" && T.fase === 0 && visInnsats()) pling([523, 659, 784, 1047]); lagre(); tegnSpillere(); kring();
 }
 
 /* ---------- styring ---------- */

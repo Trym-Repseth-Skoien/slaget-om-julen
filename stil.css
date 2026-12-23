@@ -95,3 +95,7 @@ h1,h2,.gull{padding:.05em .1em .16em}
 /* ---------- satsing i finalen ---------- */
 .felt{display:grid;grid-template-columns:repeat(3,auto);gap:34px 56px;justify-content:center;margin:46px 0 0}
 .felt label{font-size:36px;text-align:center;color:#ffe1a0}.felt input{text-align:center;font-size:52px;margin-top:10px}
+.sats{font-size:36px;color:#ffe1a0}.sats b{display:block;width:400px;margin-top:10px;padding:12px 18px;font-size:52px;line-height:62px;height:92px;font-weight:400;color:#fff6df;border:3px solid transparent;border-radius:16px;background:linear-gradient(180deg,#3d0810,#23040a) padding-box,var(--gull) border-box;box-shadow:0 10px 24px #0007}
+.sats .inne{background:linear-gradient(180deg,#2b8a4b,#125029) padding-box,var(--gull) border-box}.sats .vist{animation:avslor .7s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes avslor{from{transform:rotateX(90deg)}}
+.skjult{font-size:34px;margin-top:40px}
