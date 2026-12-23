@@ -1,6 +1,6 @@
 // Åpner quizen. På nettet ligger film, bilder, musikk og fasit kryptert og låses opp med passordet.
 const PAKKET = true;
-const FILER = ["sporsmal.js", ...[...document.querySelectorAll("[data-fil]")].map(x => x.dataset.fil)];
+const FILER = ["sporsmal.js", ...[...document.querySelectorAll("[data-fil]:not(.sang)")].map(x => x.dataset.fil)];
 async function las(b, pass) {
   const u = new TextEncoder(), k = await crypto.subtle.importKey("raw", u.encode(pass), "PBKDF2", false, ["deriveKey"]);
   const n = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: u.encode("slaget om julen filer"), iterations: 400000 }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
@@ -9,14 +9,16 @@ async function las(b, pass) {
 const kode = src => new Promise((ok, feil) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = feil; document.body.append(s); });
 const MIME = { js: "text/javascript", mp4: "video/mp4", mp3: "audio/mpeg", png: "image/png", jpg: "image/jpeg" };
 async function apne(pass) {
-  const adr = {};
+  const adr = {}; let sanger = async x => { x.src = x.dataset.fil; };
   if (PAKKET) {
-    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin?v=f7f1ac67"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
+    const hent = async f => { const r = await fetch("data/" + f.replace(/\W/g, "_") + ".bin?v=e639c482"); if (!r.ok) throw Error("mangler " + f); return r.arrayBuffer(); };
     const dekrypter = await las(null, pass), ta = async f => { adr[f] = URL.createObjectURL(new Blob([await dekrypter(await hent(f))], { type: MIME[f.split(".").pop()] })); };
     await ta("sporsmal.js"); await Promise.all([...new Set(FILER)].map(f => adr[f] || ta(f).catch(e => { if (!/mangler/.test(e.message)) throw e; })));
+    sanger = async x => { for (;;) { try { await ta(x.dataset.fil); x.src = adr[x.dataset.fil]; return; } catch { await new Promise(r => setTimeout(r, 4000)); } } };
   } else FILER.forEach(f => adr[f] = f);
   document.querySelectorAll("[data-fil]").forEach(x => { if (adr[x.dataset.fil]) x.src = adr[x.dataset.fil]; });
-  await kode(adr["sporsmal.js"]); await kode("spill.js?v=f7f1ac67");
+  await kode(adr["sporsmal.js"]); await kode("spill.js?v=e639c482");
+  document.querySelectorAll(".sang").forEach(sanger);      // sangene hentes i bakgrunnen når quizen er framme
 }
 {
   const f = document.getElementById("las"), i = f.querySelector("input"), p = f.querySelector("p"), husk = "slaget-pass";
