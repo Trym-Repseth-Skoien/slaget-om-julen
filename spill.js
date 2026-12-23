@@ -120,7 +120,7 @@ const VIS = {
     film.style.opacity = 1; dans.style.opacity = 0; film.currentTime = 0; lyd.volume = 1; bak.pause(); filmSist = -1; filmTid = performance.now(); visLogo(false, true);
     film.play().then(() => spillLyd(LYDSTART)).catch(() => neste());
   },
-  runde(s, f) { setTimeout(() => { if (STEG[T.steg] === s) pling([523, 659, 784, 1047]); }, scene.classList.contains("glir") ? 1900 : 0); f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", mobil ? s.r.regel : s.r.muntlig)); },
+  runde(s, f) { f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", mobil ? s.r.regel : s.r.muntlig)); },
   valg(s, f) {
     hode(s, f); f.append(el("div", "q", s.s.q)); const v = el("div", "valg");
     s.s.v.forEach((t, i) => { const d = el("div", T.fase ? (i === s.s.r ? "riktig" : "feil") : ""); d.append(el("b", "", i + 1), el("span", "", t)); v.append(d); });
@@ -149,7 +149,7 @@ const VIS = {
   },
   tavle(s, f) { f.append(el("h2", "", s.siste ? "Stillingen før Slaget" : "Stillingen")); const t = el("div", "tavle"); rekke().forEach((x, i) => { const d = el("div"); d.style.animationDelay = .15 * (T.navn.length - i) + "s"; d.append(el("b", "", i + 1), el("span", "", x.n), el("b", "", x.p)); d.lastChild.style.width = "auto"; t.append(d); }); f.append(t); },
   vinner(s, f) {
-    const r = rekke(), v = r.filter(x => x.p === r[0].p).map(x => x.n); pling([523, 659, 784, 1047, 1319], .14); spillLyd(LYDSTART + 6); fest = true;
+    const r = rekke(), v = r.filter(x => x.p === r[0].p).map(x => x.n); spillLyd(LYDSTART + 6); fest = true;
     f.style.justifyContent = "flex-start"; f.append(el("div", "lite", v.length > 1 ? "Delt seier i Slaget om julen" : "Vinner av Slaget om julen"), el("h1", "", v.join(" og ")), el("h2", "", r[0].p + " poeng"));
     const b = el("button", "knapp igjen", "Spill på nytt"); b.onclick = e => { e.stopPropagation(); nyttSpill(); }; f.append(b);
   }
@@ -158,7 +158,7 @@ function neste() {
   const s = STEG[T.steg];
   if (T.fase < faser(s)) {
     if (["spor", "emoji"].includes(s.t) && T.dev.some(Boolean) && T.dev.every((d, i) => !d || G()[i])) T.fase = faser(s) - 1;      // alle har svart riktig
-    T.fase++; if (T.fase === faser(s)) pling([659, 880]); else pling([440]);
+    T.fase++;
     if (s.t === "finale" && T.fase === 2) { T.alle[T.steg] = {}; T.navn.forEach((n, i) => T.p[i] -= T.innsats[i] || 0); }
     if (T.fase === faser(s)) delUt(s);
     return vis(false);
