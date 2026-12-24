@@ -220,7 +220,7 @@ function bliMed(navn, dev) {                                      // ny spiller,
   if (i >= 0) { if (T.navn[i] === n || (j >= 0 && j !== i) || !["koble", "vent"].includes(STEG[T.steg].t)) return; T.navn[i] = n; }
   else if (j >= 0) { if (!dev || (T.dev[j] && !borte(j))) return; T.dev[j] = dev; }
   else { if (T.navn.length >= MAKS) return; T.navn.push(n); T.p.push(0); T.dev.push(dev); }
-  pling([659, 988]); lagre(); visListe(); tegnSpillere();
+  lagre(); visListe(); tegnSpillere();
 }
 function visInnsats() {                                           // innsatsene er skjult til alle med mobil har satset
   const b = [...document.querySelectorAll(".sats b")], alle = b.every(x => SV()[x.dataset.i] !== undefined), p = $(".skjult");
