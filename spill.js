@@ -5,7 +5,8 @@ const LYDSTART = 1.5, TITTEL = 35.6, SLUTT = 39.9;              // sekunder: hvo
 const el = (t, k, tekst) => { const e = document.createElement(t); if (k) e.className = k; if (tekst != null) e.textContent = tekst; return e; };
 
 /* ---------- tilstand, lagres så spillet tåler at siden lastes på nytt ---------- */
-const NY = () => ({ navn: [...SPILLERE], p: SPILLERE.map(() => 0), steg: 0, fase: 0, alle: {}, svar: {}, delt: {}, buzz: {}, dev: SPILLERE.map(() => null), innsats: {} });
+const MAKS = 12;                                                 // så mange spillere er det plass til på skjermen
+const NY = () => ({ navn: [], p: [], steg: 0, fase: 0, alle: {}, svar: {}, delt: {}, buzz: {}, dev: [], innsats: {} });      // navnene skriver spillerne selv på mobilen
 let T = NY();
 try { const g = JSON.parse(localStorage.getItem("slaget")); if (g && g.alle && g.dev && g.navn && g.p.length === g.navn.length) T = g; } catch {}
 const G = () => T.alle[T.steg] ??= {}, BZ = () => T.buzz[T.steg] ??= {};      // poeng gitt og antall forsøk på dette steget
@@ -66,7 +67,7 @@ function gi(i) {
   lagre(); tegnSpillere(); kring();
 }
 function tegnSpillere() {
-  const f = $("#spillere"); f.replaceChildren();
+  const f = $("#spillere"); f.replaceChildren(); scene.classList.toggle("mange", T.navn.length > 6);
   T.navn.forEach((n, i) => {
     const b = el("button", G()[i] ? "ja" : SV()[i] !== undefined && T.fase < faser(STEG[T.steg]) ? (["spor", "emoji"].includes(STEG[T.steg].t) ? "bom" : "svart") : ""); if (mobil && borte(i)) b.classList.add("borte"); b.append(el("i", "", i + 1), el("span", "", n), el("b", "", T.p[i]));
     b.onclick = e => { e.stopPropagation(); b.blur(); gi(i); }; f.append(b);
@@ -110,12 +111,12 @@ function vis(nyttSteg = true) {
 }
 const hode = (s, f) => f.append(el("div", "lite", `${s.r.navn}  ·  ${s.nr} av ${s.r.sporsmal.length}`));
 const svar = (f, t, n) => { const d = el("div", "svar"); d.append(el("div", "gull", t)); if (n) d.append(el("p", "", n)); f.append(d); };
+const tett = (t, n, maks) => { if (n > maks) { t.classList.add("tett"); t.style.setProperty("--rad", Math.ceil(n / 2)); } };      // to kolonner når det er mange
 const VIS = {
   koble(s, f) {
     const r = el("div", "koble"), adr = MOBIL + "#" + ROM, ramme = el("div", "qrramme"), side = [el("div", "liste"), el("div", "liste")];
     try { ramme.append(tegnQR(adr)); } catch { ramme.append(el("p", "regel", adr)); }
     const lue = el("img", "lue"), kilde = $("#lue"); lue.alt = ""; if (kilde && kilde.src) { lue.src = kilde.src; ramme.append(lue); }
-    T.navn.forEach((n, i) => { const d = el("div", "", n); d.title = "Klikk for å frigjøre navnet"; d.onclick = e => { if (!T.dev[i]) return; e.stopPropagation(); T.dev[i] = null; lagre(); visListe(); kring(); }; side[i < T.navn.length / 2 ? 0 : 1].append(d); });
     r.append(side[0], ramme, side[1]); const p = el("p", "skann"); f.append(r, p); visListe();
   },
   vent() {},
@@ -136,7 +137,7 @@ const VIS = {
   },
   pek(s, f) {
     hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(el("p", "regel", mobil ? "Stem på mobilen" : "Tre … to … én … pek!"));
-    const a = stemmer(), m = Math.max(1, ...a), t = el("div", "tavle"); T.navn.map((n, i) => ({ n, a: a[i] })).filter(x => x.a).sort((x, y) => y.a - x.a).forEach(x => { const d = el("div"); if (x.a < m) d.style.background = "#2a060bd9"; d.append(el("span", "", x.n), el("b", "", x.a)); d.style.fontSize = "42px"; t.append(d); }); f.append(t);
+    const a = stemmer(), m = Math.max(1, ...a), t = el("div", "tavle"); T.navn.map((n, i) => ({ n, a: a[i] })).filter(x => x.a).sort((x, y) => y.a - x.a).forEach((x, i, alle) => { if (!i) tett(t, alle.length, 4); const d = el("div"); if (x.a < m) d.style.background = "#2a060bd9"; d.append(el("span", "", x.n), el("b", "", x.a)); d.style.fontSize = "42px"; t.append(d); }); f.append(t);
   },
   tall(s, f) { hode(s, f); f.append(el("div", "q", s.s.q)); if (!T.fase) return f.append(tid(s.s.tid || 30)); svar(f, s.s.f, s.s.n); visSvar(f, i => Math.abs(SV()[i] - s.s.a)); },
   emoji(s, f) { hode(s, f); f.append(el("div", "emoji", s.s.q)); if (T.fase) svar(f, s.s.f); },
@@ -150,9 +151,9 @@ const VIS = {
       g.onclick = e => e.stopPropagation(); f.append(g); if (mobil && T.dev.some(Boolean)) f.append(el("p", "regel skjult")); visInnsats();
     } else { f.append(el("div", "q", s.s.q), el("p", "regel", s.s.hint)); T.fase === 1 ? f.append(tid(45)) : svar(f, s.s.f); if (T.fase === 2) { visSvar(f, i => i, T.steg + ":1"); } }
   },
-  tavle(s, f) { f.append(el("h2", "", s.siste ? "Stillingen før Slaget" : "Stillingen")); const t = el("div", "tavle"); rekke().forEach((x, i) => { const d = el("div"); d.style.animationDelay = .15 * (T.navn.length - i) + "s"; d.append(el("b", "", i + 1), el("span", "", x.n), el("b", "", x.p)); d.lastChild.style.width = "auto"; t.append(d); }); f.append(t); },
+  tavle(s, f) { f.append(el("h2", "", s.siste ? "Stillingen før Slaget" : "Stillingen")); const t = el("div", "tavle"); tett(t, T.navn.length, 6); rekke().forEach((x, i) => { const d = el("div"); d.style.animationDelay = .15 * (T.navn.length - i) + "s"; d.append(el("b", "", i + 1), el("span", "", x.n), el("b", "", x.p)); d.lastChild.style.width = "auto"; t.append(d); }); f.append(t); },
   vinner(s, f) {
-    const r = rekke(), v = r.filter(x => x.p === r[0].p).map(x => x.n); if (!volMal) lyd.pause(); else spillLyd(LYDSTART + 6); fest = true;
+    const r = rekke(); if (!r.length) r.push({ n: "Alle sammen", p: 0 }); const v = r.filter(x => x.p === r[0].p).map(x => x.n); if (!volMal) lyd.pause(); else spillLyd(LYDSTART + 6); fest = true;
     f.style.justifyContent = "flex-start"; f.append(el("div", "lite", v.length > 1 ? "Delt seier i Slaget om julen" : "Vinner av Slaget om julen"), el("h1", "", v.join(" og ")), el("h2", "", r[0].p + " poeng"));
     const b = el("button", "knapp igjen", "Spill på nytt"); b.onclick = e => { e.stopPropagation(); nyttSpill(); }; f.append(b);
   }
@@ -199,9 +200,27 @@ function delUt(s) {                                               // gir poeng a
 }
 function visSvar(f, orden, k) { const v = SV(k), d = el("p", "regel svarene"); Object.keys(v).map(Number).sort((a, b) => orden(a) - orden(b)).forEach(i => d.append(el("span", G()[i] ? "vant" : "", T.navn[i] + ": " + v[i]))); f.append(d); }
 function visListe() {                                             // navnene kommer fram etter hvert som folk velger dem på mobilen
-  const d = document.querySelectorAll(".liste div"), p = $(".skann"); if (!p) return;
-  d.forEach((x, i) => { x.classList.toggle("med", !!T.dev[i]); x.classList.toggle("vekk", borte(i)); });
-  p.textContent = T.dev.every(Boolean) ? "Alle er med!" : "Skann koden og velg navnet ditt";
+  const side = document.querySelectorAll(".liste"), p = $(".skann"); if (!p) return;
+  const d = [...document.querySelectorAll(".liste div")].sort((a, b) => a.dataset.i - b.dataset.i); d.slice(T.navn.length).forEach(x => x.remove());
+  T.navn.forEach((n, i) => {
+    let x = d[i]; if (!x) { x = el("div"); x.dataset.i = i; x.title = "Klikk for å fjerne spilleren"; x.onclick = e => { e.stopPropagation(); fjern(i); }; side[i % 2].append(x); x.offsetWidth; }
+    x.textContent = n; x.classList.add("med"); x.classList.toggle("vekk", borte(i));
+  });
+  p.textContent = "Skann koden og skriv navnet ditt";
+}
+const harNoe = o => Object.values(o).some(x => Object.keys(x).length);
+function fjern(i) {                                               // bare før spillet er i gang, ellers ville svarene havnet hos feil spiller
+  if (harNoe(T.svar) || harNoe(T.alle) || Object.keys(T.innsats).length) T.dev[i] = null; else for (const l of [T.navn, T.p, T.dev]) l.splice(i, 1);
+  lagre(); visListe(); tegnSpillere(); kring();
+}
+const rensNavn = t => { const n = [...String(t ?? "").replace(/\s+/g, " ").replace(/\p{C}/gu, "").trim()].slice(0, 14).join("").trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+const finnNavn = n => T.navn.findIndex(x => x.toLowerCase() === n.toLowerCase());
+function bliMed(navn, dev) {                                      // ny spiller, nytt navn på en som er med, eller en som kommer tilbake på en annen mobil
+  const n = rensNavn(navn), i = dev ? T.dev.indexOf(dev) : -1, j = finnNavn(n); if (!n) return;
+  if (i >= 0) { if (T.navn[i] === n || (j >= 0 && j !== i) || !["koble", "vent"].includes(STEG[T.steg].t)) return; T.navn[i] = n; }
+  else if (j >= 0) { if (!dev || (T.dev[j] && !borte(j))) return; T.dev[j] = dev; }
+  else { if (T.navn.length >= MAKS) return; T.navn.push(n); T.p.push(0); T.dev.push(dev); }
+  pling([659, 988]); lagre(); visListe(); tegnSpillere();
 }
 function visInnsats() {                                           // innsatsene er skjult til alle med mobil har satset
   const b = [...document.querySelectorAll(".sats b")], alle = b.every(x => SV()[x.dataset.i] !== undefined), p = $(".skjult");
@@ -209,7 +228,7 @@ function visInnsats() {                                           // innsatsene 
   if (p) p.textContent = alle ? "Alle har satset!" : "Innsatsene vises når alle har satset"; return alle;
 }
 function kring() {
-  if (!sendUt || passiv) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), borte: T.navn.map((n, i) => borte(i)), fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f };
+  if (!sendUt || passiv) return; const s = STEG[T.steg], f = s.s && T.fase >= faser(s), ut = { t: s.t, tid: Date.now(), steg: T.steg, fase: T.fase, navn: T.navn, p: T.p, dev: T.dev, gitt: G(), svar: s.t === "pek" || s.t === "tall" || s.t === "finale" || s.t === "valg" ? SV() : {}, har: Object.keys(SV()).map(Number), borte: T.navn.map((n, i) => borte(i)), fors: T.navn.map((n, i) => (BZ().f || {})[i] || 0), ferdig: !!f, maks: MAKS };
   if (s.t === "runde") { ut.runde = s.r.navn; ut.regel = mobil ? s.r.regel : s.r.muntlig; }
   if (["valg", "pek", "tall", "spor", "emoji"].includes(s.t)) ut.q = s.s.q; if (s.t === "spor") ut.siste = T.fase === faser(s) - 1; if (s.t === "valg") { ut.v = s.s.v; if (T.fase) ut.r = s.s.r; }
   if (s.t === "finale") { ut.tema = s.s.tema; if (T.fase) ut.q = s.s.q; }
@@ -220,8 +239,7 @@ function fraMobil(m) {                                            // alt fra mob
   if (m.fra !== "m" || passiv) return; if (m.t === "hei") return kring(); if (typeof m.dev !== "string" || m.dev.length > 20) return;
   sett[m.dev] = Date.now(); if (m.t === "her") return;
   const s = STEG[T.steg], i = T.dev.indexOf(m.dev);
-  if (m.t === "med") { if (i < 0 && Number.isInteger(m.i) && m.i >= 0 && m.i < T.navn.length && (!T.dev[m.i] || borte(m.i))) { T.dev[m.i] = m.dev; pling([659, 988]); lagre(); visListe(); tegnSpillere(); } return kring(); }
-  if (m.t === "bytt") { if (i >= 0 && ["koble", "vent"].includes(s.t)) { T.dev[i] = null; lagre(); visListe(); } return kring(); }
+  if (m.t === "med") { bliMed(m.navn, m.dev); return kring(); }
   if (i < 0 || m.k !== sk() || !s.s) return;
   if (m.t !== "svar" || T.fase >= faser(s) || (s.t === "emoji" ? m.n !== (forsok()[i] || 0) : SV()[i] !== undefined)) return kring();
   let v = m.v; const nr = Number.isFinite(v), hel = n => Number.isInteger(v) && v >= 0 && v < n;
@@ -249,8 +267,9 @@ addEventListener("keydown", e => {
   else if (/^[1-9]$/.test(e.key)) gi(+e.key - 1);
   else if (e.key === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   else if (e.key === "q") visQR();
-  else if (e.key === "m") { mobil = !mobil; vis(false); hjelp(mobil ? "Svar på mobilen" : "Muntlige svar. Gi poeng med tastene 1–6."); }
-  else if (e.key === "h") hjelp("Mellomrom: videre · ←: tilbake · 1–6: poeng av/på · ↑ ↓: bakgrunnsmusikk · Q: QR-kode · M: med eller uten mobil · F: fullskjerm · Shift+N: nytt spill");
+  else if (e.key === "+") { const n = prompt("Hva heter spilleren?"); if (n) { bliMed(n, null); kring(); } }
+  else if (e.key === "m") { mobil = !mobil; vis(false); hjelp(mobil ? "Svar på mobilen" : "Muntlige svar. Gi poeng med tastene 1–9. + legger til en spiller."); }
+  else if (e.key === "h") hjelp("Mellomrom: videre · ←: tilbake · 1–9: poeng av/på · +: ny spiller uten mobil · ↑ ↓: bakgrunnsmusikk · Q: QR-kode · M: med eller uten mobil · F: fullskjerm · Shift+N: nytt spill");
   else if (e.key === "N" && e.shiftKey && confirm("Vil du starte et nytt spill og nullstille poengene?")) nyttSpill();
 });
 flate.addEventListener("click", () => videre());
@@ -306,7 +325,7 @@ function bilde(na) {
 function tilpass() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); scene.style.transform = `scale(${k}) translate(-50%,-50%)`; }
 addEventListener("resize", tilpass); tilpass();
 lyd.volume = 1; if (STEG[T.steg]?.t === "film") T.steg = 0;
-{ const g = T; T = { ...NY(), navn: g.navn, p: g.navn.map(() => 0), dev: g.navn.map(() => null) }; }      // siden er lastet på nytt: alt starter forfra, også mobilene
+T = NY();      // siden er lastet på nytt: alt starter forfra, også navnene
 /* bare én TV-fane om gangen, advarsel før siden lukkes midt i spillet, og skjermen holdes våken */
 let passiv = false;
 function varsel(t) { const d = $("#buzz"); d.replaceChildren(el("p", "", t)); d.classList.add("paa"); }

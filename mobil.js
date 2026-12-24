@@ -2,15 +2,31 @@
 const M = document.getElementById("m"), el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x != null) e.textContent = x; return e; };
 const les = k => { try { return localStorage.getItem(k); } catch { return null; } }, skriv = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const dev = les("slaget-dev") || lagKode(); skriv("slaget-dev", dev);
-let koblet = false, kladd = "", skriver = -1, send, S = null, sett = "", vent = null, sistHort = 0;           // vent: svar som TV-en ikke har bekreftet ennå
+let koblet = false, kladd = "", skriver = -1, send, S = null, sett = "", vent = null, sistHort = 0, onsket = "", bytter = false, navnFeil = "";           // vent: svar som TV-en ikke har bekreftet ennå
 const meg = () => S ? S.dev.indexOf(dev) : -1;
 const nokkel = s => s.steg + ":" + (s.t === "finale" || s.t === "spor" ? s.fase : 0);
 function svar(v) { vent = { t: "svar", dev, k: nokkel(S), v, n: S.fors[meg()] }; send(vent); tegn(true); }
 function melding(m) {
   if (m.fra !== "tv" || (S && m.tid < S.tid && S.tid - m.tid < 6e4)) return;
-  if (!S && m.dev.includes(dev) && ["oppsett", "koble", "vent"].includes(m.t)) { S = m; send?.({ t: "bytt", dev }); return; }      // mobilsiden er lastet på nytt før start: velg navn igjen
+  if (!S && m.dev.includes(dev) && ["oppsett", "koble", "vent"].includes(m.t)) bytter = true;      // mobilsiden er lastet på nytt før start: skriv navnet igjen
   S = m; sistHort = Date.now(); if (vent && S.t === "emoji" && vent.k === nokkel(S)) { if (S.fors[meg()] > vent.n) vent = null; }
   else if (vent && (vent.k !== nokkel(S) || S.har.includes(meg()))) { kladd = S.t === "spor" && !S.har.includes(meg()) && !S.gitt[meg()] ? vent.v : ""; vent = null; } tegn();
+}
+const forstart = () => ["oppsett", "koble", "vent"].includes(S.t), likt = (a, b) => a.toLowerCase() === b.toLowerCase();
+function meld(n) { onsket = n; navnFeil = ""; skriv("slaget-navn", n); send({ t: "med", dev, navn: n }); tegn(true); }
+function sjekkNavn() {                                            // har TV-en tatt imot navnet, eller er det opptatt?
+  const i = meg(); if (bytter && !forstart()) bytter = false;
+  if (!onsket) return; const j = S.navn.findIndex(x => likt(x, onsket));
+  if (j >= 0 && j === i) { onsket = ""; bytter = false; } else if (j >= 0 && (i >= 0 || (S.dev[j] && !S.borte[j]))) { onsket = ""; navnFeil = "Navnet er i bruk. Skriv et annet."; } else if (i < 0 && j < 0 && S.navn.length >= S.maks) { onsket = ""; navnFeil = "Det er dessverre fullt."; }
+}
+function visNavn() {                                              // skjemaet blir stående mens andre blir med, så ingen mister det de skriver
+  if (!M.querySelector("#navn")) {
+    M.replaceChildren(); tittel("Hva heter du?"); const f = el("form"), i = el("input"), b = el("button", "send", "Bli med"); f.id = "navn"; b.style.marginTop = "14px";
+    Object.assign(i, { type: "text", maxLength: 14, autocomplete: "off", spellcheck: false, autocapitalize: "words", enterKeyHint: "go", required: true, value: (meg() >= 0 ? S.navn[meg()] : les("slaget-navn")) || "" }); i.setAttribute("aria-label", "Navnet ditt");
+    f.append(i, b); f.onsubmit = e => { e.preventDefault(); const n = i.value.replace(/\s+/g, " ").trim(); if (n) meld(n[0].toUpperCase() + n.slice(1)); }; const l = el("div"); l.id = "ledige"; M.append(f, el("p", "navnfeil"), l);
+  }
+  M.querySelector("form button").textContent = onsket ? "Blir med …" : "Bli med"; M.querySelector(".navnfeil").textContent = navnFeil;
+  const l = M.querySelector("#ledige"); l.replaceChildren(); if (meg() < 0) S.navn.forEach((x, j) => { if (S.dev[j] && !S.borte[j]) return; const b = el("button", "", x + " (ledig igjen)"); b.onclick = () => meld(x); l.append(b); });
 }
 const tittel = (h, p) => { M.append(el("h1", "", h)); if (p) M.append(el("h2", "", p)); };
 function felt(type, knapp, attr) {
@@ -19,12 +35,12 @@ function felt(type, knapp, attr) {
 }
 function tegn(tving) {
   if (!S) return; document.getElementById("logo").classList.toggle("vis", !["koble", "vent", "film"].includes(S.t));      // tittelen vises først etter filmen
-  const i = meg(), a = i < 0 ? "" : JSON.stringify([S.gitt[i], S.har.includes(i), S.fors[i]]);
+  sjekkNavn(); const i = meg(), a = i < 0 ? "" : JSON.stringify([S.gitt[i], S.har.includes(i), S.fors[i]]);
   document.getElementById("hvem").textContent = i < 0 ? "" : S.navn[i]; document.getElementById("poeng").textContent = i < 0 ? "" : S.p[i] + " poeng";
-  const n = [S.steg, S.fase, i, a, i < 0 ? S.dev.join() + S.borte.join() : "", !!vent].join("|"); if (n === sett && !tving) return; sett = n;
+  if (i < 0 || bytter) { sett = ""; skriver = -1; return visNavn(); }
+  const n = [S.steg, S.fase, i, a, S.t === "pek" ? S.navn.join() : S.navn[i], !!vent].join("|"); if (n === sett && !tving) return; sett = n;
   if (!tving && skriver === S.steg && S.t === "spor" && !S.ferdig && !vent && i >= 0 && !S.gitt[i] && !S.har.includes(i) && M.querySelector("input")) return;      // ny ledetråd: la den som skriver få skrive ferdig
   skriver = -1; M.replaceChildren();
-  if (i < 0) { tittel("Hvem er du?"); S.navn.forEach((x, j) => { const b = el("button", "", x + (S.dev[j] ? (S.borte[j] ? " (ledig igjen)" : " (opptatt)") : "")); b.disabled = !!S.dev[j] && !S.borte[j]; b.onclick = () => send({ t: "med", dev, i: j }); M.append(b); }); return; }
   const har = vent || S.har.includes(i), mitt = vent ? vent.v : S.svar[i], fikk = S.gitt[i];
   const ferdig = () => fikk ? tittel("Riktig!", fikk > 1 ? "+" + fikk + " poeng" : "") : tittel(S.har.includes(i) ? "Ikke denne gangen" : "Se på TV-en");
   if (S.t === "valg") {
@@ -33,7 +49,7 @@ function tegn(tving) {
     if (har && !S.fase) M.append(el("p", "", "Svaret er sendt. Vent på fasiten."));
   } else if (S.t === "pek") {
     if (S.fase) return fikk ? ferdig() : tittel("Se på TV-en");
-    M.append(el("h2", "", S.q)); const g = el("div", "to"); S.navn.forEach((x, j) => { const b = el("button", mitt === j ? "valgt" : "", x); b.disabled = !!har; b.onclick = () => svar(j); g.append(b); }); M.append(g); if (har) M.append(el("p", "", "Stemmen er sendt."));
+    M.append(el("h2", "", S.q)); const g = el("div", S.navn.length > 6 ? "to trang" : "to"); S.navn.forEach((x, j) => { const b = el("button", mitt === j ? "valgt" : "", x); b.disabled = !!har; b.onclick = () => svar(j); g.append(b); }); M.append(g); if (har) M.append(el("p", "", "Stemmen er sendt."));
   } else if (S.t === "tall") { if (S.fase) return ferdig(); M.append(el("h2", "", S.q)); har ? tittel(String(mitt), "Svaret er sendt") : felt("tall", "Send svaret"); }
   else if (S.t === "spor") {
     if (fikk) return tittel("Riktig!", "+" + fikk + " poeng"); if (S.ferdig) return tittel("Se på TV-en");
@@ -48,11 +64,11 @@ function tegn(tving) {
     else { M.append(el("h2", "", S.q)); har ? tittel(mitt, "Svaret er sendt") : felt("tekst", "Send svaret"); }
   } else if (S.t === "vinner") tittel(S.p[i] === Math.max(...S.p) ? "Du vant Slaget om julen!" : "Takk for kampen!", S.p[i] + " poeng");
   else if (S.t === "runde") { tittel(S.runde); M.append(el("p", "", S.regel)); }
-  else { tittel("Du er med, " + S.navn[i] + "!", "Se på TV-en"); if (["oppsett", "koble", "vent"].includes(S.t)) { const b = el("button", "", "Bytt navn"); b.onclick = () => send({ t: "bytt", dev }); M.append(b); } }
+  else { tittel("Du er med, " + S.navn[i] + "!", "Se på TV-en"); if (forstart()) { const b = el("button", "", "Bytt navn"); b.onclick = () => { bytter = true; tegn(true); }; M.append(b); } }
 }
 async function start(kode) {
   tittel("Kobler til …"); send = await kobleTil(kode, "m", melding, ok => { koblet = ok; document.getElementById("status").hidden = ok; if (ok) send?.({ t: "hei" }); });
-  send({ t: "hei" }); setInterval(() => { if (vent) send(vent); else if (Date.now() - sistHort > 7000) send({ t: "hei" }); const st = document.getElementById("status"); if (S && Date.now() - sistHort > 13000) st.hidden = false; else if (koblet) st.hidden = true; }, 2000);
+  send({ t: "hei" }); setInterval(() => { if (vent) send(vent); else if (S && onsket) send({ t: "med", dev, navn: onsket }); else if (Date.now() - sistHort > 7000) send({ t: "hei" }); const st = document.getElementById("status"); if (S && Date.now() - sistHort > 13000) st.hidden = false; else if (koblet) st.hidden = true; }, 2000);
   setInterval(() => send({ t: "her", dev }), 5000);
 }
 let las; const vaken = async () => { try { if (document.visibilityState === "visible") { las = await navigator.wakeLock?.request("screen"); send?.({ t: "hei" }); } } catch {} };

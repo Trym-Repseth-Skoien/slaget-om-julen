@@ -103,3 +103,12 @@ h1,h2,.gull{padding:.05em .1em .16em}
 /* ---------- ledetrådene: avstand til julekulene også når alle fem vises ---------- */
 #flate:has(.spor){padding-top:195px;padding-bottom:180px}
 .spor{margin-top:26px}.spor li{padding:13px 30px;margin:9px 0}
+/* ---------- navn spillerne skriver selv, og opptil tolv spillere ---------- */
+.koble{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.liste{min-width:0}.liste div{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spillere{padding:0 40px}#spillere button{flex:0 1 262px;min-width:0}
+.mange .liste{gap:16px}.mange .liste div{font-size:42px;padding:8px 32px 12px;min-width:340px}
+.mange #spillere{gap:12px}.mange #spillere button{padding:20px 6px 10px}.mange #spillere button span{font-size:25px}.mange #spillere button b{font-size:33px}.mange #spillere button i{left:9px;top:4px;font-size:16px}
+.tavle.tett{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rad),auto);grid-auto-columns:minmax(0,1fr);gap:0 26px;width:1660px}.tavle.tett div{font-size:38px!important;padding:9px 28px;margin:7px 0}
+.mange .felt{grid-template-columns:repeat(4,auto);gap:18px 34px;margin-top:26px}.mange .felt label,.mange .sats{font-size:29px}.mange .sats b,.mange .felt input{width:330px;height:68px;font-size:38px;line-height:40px;margin-top:6px}.mange .skjult{margin-top:22px}
+.mange .svarene{font-size:29px;gap:10px 18px}
+.mange #flate:has(.svarene){padding-top:185px;padding-bottom:150px}.mange .svar .gull{font-size:80px}.mange .svar{margin-top:20px}.mange .svarene{margin-top:22px}
