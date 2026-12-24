@@ -85,7 +85,7 @@ function tid(sek) {
 let hjelpTid, nettfeil = "";
 function hjelp(t) { const h = $("#hjelp"); h.textContent = t || nettfeil; h.style.opacity = 1; clearTimeout(hjelpTid); if (t) hjelpTid = setTimeout(() => hjelp(""), 7000); }
 
-let dansTid, sisteT = "", innTid, granTid = 0, overT = 0, overV = 1;
+let dansTid, sisteT = "", innTid, granTid = 0, overT = 0, overV = 1, overInn = true;
 function sluttbilde() {                                          // siste filmbilde går over i nissen som danser videre
   film.pause(); if (film.currentTime < SLUTT - 1) film.style.opacity = 0;
   if (dans.readyState >= 2) { dans.play().catch(() => {}); dans.style.opacity = 1; }
@@ -104,7 +104,7 @@ function vis(nyttSteg = true) {
   flate.replaceChildren(); hjelp("");
   const vs = $("#sang-vinner"), egen = s.t === "vinner" && vs && vs.readyState >= 2;      // vinnerlåta, og elvis bare hvis den ikke er lastet
   volum(s.t === "film" ? 1 : s.t === "vinner" && !egen ? .9 : 0); bakgrunn(inne); velgSang(egen ? vs : s.s && s.s.sang && (T.fase >= faser(s)) === (s.s.sangVed === "fasit") ? $("#sang-" + s.s.sang) : null);
-  overT = 0; if (glir) { overT = performance.now(); overV = lyd.paused ? 0 : lyd.volume; try { bak.currentTime = 7.4; } catch {} }      // julemusikken kommer inn der strykerne stiger
+  overT = 0; if (glir) { overInn = false; overT = performance.now(); overV = lyd.paused ? 0 : lyd.volume; }
   clearTimeout(dansTid); if (inne) dansTid = setTimeout(() => dans.pause(), glir ? 4200 : 2600);      // bak spørsmålene trengs ikke videoen
   VIS[s.t](s, flate); tegnSpillere(); kring();
 }
@@ -279,7 +279,10 @@ function bilde(na) {
     const takt = VTAKT[i + 1] - VTAKT[i], av = 4 * (sang.currentTime - VTAKT[i]) / takt - 4 * dans.currentTime / dans.duration - .63;
     dans.playbackRate = Math.max(.8, Math.min(1.5, dans.duration / takt * (1 + Math.max(-.12, Math.min(.12, (av - Math.round(av)) * .6)))));
   } else if (dans.playbackRate !== 1) dans.playbackRate = 1;
-  if (over < 8.5) bak.volume = Math.min(1, bakNiva * (1 + 1.8 * (1 - myk((over - 4) / 4.5)))) * myk(over / 1.3);      // litt sterkere inn, så rolig ned til vanlig nivå
+  if (over < 8.5) {      // klokkespillet i skomakergata slår inn idet elvis gir seg, litt sterkere først og så rolig ned til vanlig nivå
+    if (over >= 1.25 && !overInn) { overInn = true; try { bak.currentTime = 0; } catch {} }
+    bak.volume = overInn ? Math.min(1, bakNiva * (1 + 1.8 * (1 - myk((over - 4) / 4.5)))) : 0;
+  }
   const bm = over < 8.5 ? bak.volume : bakPaa && !(sang && !sang.ended) && (lyd.paused || lyd.volume < .1) ? bakNiva : 0; if (bm && bak.volume === 0 && bak.currentTime > .3 && bak.currentTime < 5) bak.currentTime = 0;      // elvis toner ut før julemusikken toner inn fra start
   if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * (sang ? .8 : .1), Math.abs(bm - bak.volume))));
   if (!bakPaa && bak.volume === 0 && !bak.paused) bak.pause();
