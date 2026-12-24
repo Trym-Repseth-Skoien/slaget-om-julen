@@ -42,7 +42,9 @@ function pling(toner, l = .09) {
 let volMal = 1;
 const volum = v => { volMal = v; };
 let bakPaa = false, bakNiva = .16; try { const g = parseFloat(localStorage.getItem("slaget-bak")); if (g >= 0 && g <= 1) bakNiva = g; } catch {}      // julemusikk lavt under spørsmålene
-function bakgrunn(paa) { bakPaa = paa; if (paa && bak.paused) { bak.volume = 0; bak.play().catch(() => {}); } }
+function bakgrunn(paa) { bakPaa = paa; if (paa && bak.paused) { bak.volume = 0; bak.play().then(() => { if (bakSperret) { bakSperret = false; hjelp(""); } }).catch(e => { if (e.name === "NotAllowedError" && STEG[T.steg].t === "koble") { bakSperret = true; hjelp(""); } }); } }
+let bakSperret = false;                                 // nettleseren slipper ikke til lyd før noen har klikket eller trykket på en tast
+const vekkBak = () => { const v = bakSperret; if (bakPaa && bak.paused && !passiv) bakgrunn(true); return v; };
 let sang = null;                                        // egen sang på et spørsmål: sang: "navn" i sporsmal.js, og sangVed: "fasit" hvis den først skal spilles med svaret
 const sangNiva = e => e.id === "sang-vinner" ? .9 : Math.max(.25, Math.min(1, bakNiva * 3));
 function velgSang(e) {
@@ -84,7 +86,7 @@ function tid(sek) {
   return d;
 }
 let hjelpTid, nettfeil = "";
-function hjelp(t) { const h = $("#hjelp"); h.textContent = t || nettfeil; h.style.opacity = 1; clearTimeout(hjelpTid); if (t) hjelpTid = setTimeout(() => hjelp(""), 7000); }
+function hjelp(t) { const h = $("#hjelp"); h.textContent = t || nettfeil || (bakSperret && STEG[T.steg].t === "koble" ? "Klikk på skjermen for å starte musikken" : ""); h.style.opacity = 1; clearTimeout(hjelpTid); if (t) hjelpTid = setTimeout(() => hjelp(""), 7000); }
 
 let dansTid, sisteT = "", innTid, granTid = 0, overT = 0, overV = 1, overInn = true;
 function sluttbilde() {                                          // siste filmbilde går over i nissen som danser videre
@@ -104,7 +106,7 @@ function vis(nyttSteg = true) {
   flate.className = nyttSteg ? "ut" : ""; flate.style.paddingBottom = inne && s.t !== "tavle" && s.t !== "runde" ? "" : "60px";
   flate.replaceChildren(); hjelp("");
   const vs = $("#sang-vinner"), egen = s.t === "vinner" && vs && vs.readyState >= 2;      // vinnerlåta, og elvis bare hvis den ikke er lastet
-  volum(s.t === "film" ? 1 : s.t === "vinner" && !egen ? .9 : 0); bakgrunn(inne); velgSang(egen ? vs : s.s && s.s.sang && (T.fase >= faser(s)) === (s.s.sangVed === "fasit") ? $("#sang-" + s.s.sang) : null);
+  volum(s.t === "film" ? 1 : s.t === "vinner" && !egen ? .9 : 0); bakgrunn(inne || s.t === "koble"); velgSang(egen ? vs : s.s && s.s.sang && (T.fase >= faser(s)) === (s.s.sangVed === "fasit") ? $("#sang-" + s.s.sang) : null);
   overT = 0; if (glir) { overInn = false; overT = performance.now(); overV = lyd.paused ? 0 : lyd.volume; }
   clearTimeout(dansTid); if (inne) dansTid = setTimeout(() => dans.pause(), glir ? 4200 : 2600);      // bak spørsmålene trengs ikke videoen
   VIS[s.t](s, flate); tegnSpillere(); kring();
@@ -121,7 +123,7 @@ const VIS = {
   },
   vent() {},
   film() {
-    film.style.opacity = 1; dans.style.opacity = 0; film.currentTime = 0; lyd.volume = 1; bak.pause(); filmSist = -1; filmTid = performance.now(); visLogo(false, true);
+    film.style.opacity = 1; dans.style.opacity = 0; film.currentTime = 0; lyd.volume = 1; filmSist = -1; filmTid = performance.now(); visLogo(false, true);
     film.play().then(() => spillLyd(LYDSTART)).catch(() => neste());
   },
   runde(s, f) { f.append(el("div", "lite", s.r.type === "finale" ? "Siste runde" : "Runde " + s.nr), el("h1", "", s.r.navn), el("p", "regel", mobil ? s.r.regel : s.r.muntlig)); },
@@ -272,7 +274,8 @@ addEventListener("keydown", e => {
   else if (e.key === "h") hjelp("Mellomrom: videre · ←: tilbake · 1–9: poeng av/på · +: ny spiller uten mobil · ↑ ↓: bakgrunnsmusikk · Q: QR-kode · M: med eller uten mobil · F: fullskjerm · Shift+N: nytt spill");
   else if (e.key === "N" && e.shiftKey && confirm("Vil du starte et nytt spill og nullstille poengene?")) nyttSpill();
 });
-flate.addEventListener("click", () => videre());
+flate.addEventListener("click", () => { if (vekkBak() && STEG[T.steg].t === "koble") return; videre(); });      // er lyden sperret, starter første klikk bare musikken
+addEventListener("keyup", vekkBak); addEventListener("click", vekkBak);
 
 /* ---------- snø, misteltein og overgang fra filmen ---------- */
 const kan = $("#sno"), c = kan.getContext("2d"), fnugg = Array.from({ length: 150 }, () => ({ x: Math.random() * 1920, y: Math.random() * 1080, r: 1 + Math.random() * 3.2, v: 28 + Math.random() * 60, s: Math.random() * 9 }));
@@ -303,7 +306,7 @@ function bilde(na) {
     bak.volume = overInn ? Math.min(1, bakNiva * (1 + 1.8 * (1 - myk((over - 4) / 4.5)))) : 0;
   }
   const bm = over < 8.5 ? bak.volume : bakPaa && !(sang && !sang.ended) && (lyd.paused || lyd.volume < .1) ? bakNiva : 0; if (bm && bak.volume === 0 && bak.currentTime > .3 && bak.currentTime < 5) bak.currentTime = 0;      // elvis toner ut før julemusikken toner inn fra start
-  if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * (sang ? .8 : .1), Math.abs(bm - bak.volume))));
+  if (bak.volume !== bm) bak.volume = Math.abs(bak.volume - bm) < .002 ? bm : Math.max(0, Math.min(1, bak.volume + Math.sign(bm - bak.volume) * Math.min(dt * (s === "film" ? Math.max(.35, bakNiva * 2.2) : sang ? .8 : .1), Math.abs(bm - bak.volume))));
   if (!bakPaa && bak.volume === 0 && !bak.paused) bak.pause();
   if (s === "film") {
     const f = film.currentTime; if (!lyd.paused) { const av = f + LYDSTART - lyd.currentTime; film.playbackRate = Math.abs(av) < .02 ? 1 : Math.max(.9, Math.min(1.1, 1 - av)); }
