@@ -17,7 +17,7 @@ function meld(n) { onsket = n; navnFeil = ""; skriv("slaget-navn", n); send({ t:
 function sjekkNavn() {                                            // har TV-en tatt imot navnet, eller er det opptatt?
   const i = meg(); if (bytter && !forstart()) bytter = false;
   if (!onsket) return; const j = S.navn.findIndex(x => likt(x, onsket));
-  if (j >= 0 && j === i) { onsket = ""; bytter = false; } else if (j >= 0 && (i >= 0 || (S.dev[j] && !S.borte[j]))) { onsket = ""; navnFeil = "Navnet er i bruk. Skriv et annet."; } else if (i < 0 && j < 0 && S.navn.length >= S.maks) { onsket = ""; navnFeil = "Det er dessverre fullt."; }
+  if (j >= 0 && j === i) { onsket = ""; bytter = false; } else if (j >= 0 && (i >= 0 || (S.dev[j] && !S.borte[j]))) { if (i < 0 && !forstart()) navnFeil = "Er det deg som falt ut? Vent litt, så får du plassen din tilbake."; else { onsket = ""; navnFeil = "Navnet er i bruk. Skriv et annet."; } } else if (i < 0 && j < 0 && S.navn.length >= S.maks) { onsket = ""; navnFeil = "Det er dessverre fullt."; }
 }
 function visNavn() {                                              // skjemaet blir stående mens andre blir med, så ingen mister det de skriver
   if (!M.querySelector("#navn")) {
@@ -67,7 +67,7 @@ function tegn(tving) {
   else { tittel("Du er med, " + S.navn[i] + "!", "Se på TV-en"); if (forstart()) { const b = el("button", "", "Bytt navn"); b.onclick = () => { bytter = true; tegn(true); }; M.append(b); } }
 }
 async function start(kode) {
-  tittel("Kobler til …"); send = await kobleTil(kode, "m", melding, ok => { koblet = ok; document.getElementById("status").hidden = ok; if (ok) send?.({ t: "hei" }); });
+  tittel("Kobler til …"); setTimeout(() => { if (!S) { M.replaceChildren(); tittel("Får ikke kontakt med TV-en", "Prøver fortsatt. Skann QR-koden på TV-en på nytt hvis det ikke løsner."); } }, 15000); send = await kobleTil(kode, "m", melding, ok => { koblet = ok; document.getElementById("status").hidden = ok; if (ok) send?.({ t: "hei" }); });
   send({ t: "hei" }); setInterval(() => { if (vent) send(vent); else if (S && onsket) send({ t: "med", dev, navn: onsket }); else if (Date.now() - sistHort > 7000) send({ t: "hei" }); const st = document.getElementById("status"); if (S && Date.now() - sistHort > 13000) st.hidden = false; else if (koblet) st.hidden = true; }, 2000);
   setInterval(() => send({ t: "her", dev }), 5000);
 }
